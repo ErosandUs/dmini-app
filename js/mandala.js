@@ -267,9 +267,23 @@
         return ((state.effectTrials && state.effectTrials[k]) || []).indexOf(id) !== -1;
     }
 
+    function currentUserId() {
+        try {
+            const u = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe && window.Telegram.WebApp.initDataUnsafe.user;
+            return u && u.id ? String(u.id).replace(/\D+/g, '') : '';
+        } catch (_) {
+            return '';
+        }
+    }
+
+    function stateStorageKey() {
+        const uid = currentUserId();
+        return uid ? `${STATE_KEY}_${uid}` : STATE_KEY;
+    }
+
     function loadState() {
         try {
-            const raw = JSON.parse(localStorage.getItem(STATE_KEY) || 'null');
+            const raw = JSON.parse(localStorage.getItem(stateStorageKey()) || 'null');
             if (raw && typeof raw === 'object') {
                 const s = Object.assign(emptyState(), raw);
                 s.cycle = Object.assign({ key: '', card: false, audio: false, video: false, fullBonus: false }, raw.cycle || {});
@@ -318,7 +332,7 @@
     let activeViewLevel = Math.max(1, Math.min(LEVEL_COUNT, state.level || 1));
 
     function saveState(skipCloud) {
-        try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch (_) {}
+        try { localStorage.setItem(stateStorageKey(), JSON.stringify(state)); } catch (_) {}
         if (!skipCloud) pushCloud();
     }
 
@@ -1127,7 +1141,7 @@
         state.lastVisit = now;
         ensureQuest(state.level);
         maybeAdvance();
-        saveState(!didAlphaReset);
+        saveState(true);
         renderChip();
         bindUi();
         setupHud();
