@@ -939,14 +939,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const tg = window.Telegram && window.Telegram.WebApp;
         if (!tg || !tg.initData || typeof tg.shareMessage !== 'function' || !tg.isVersionAtLeast('8.0')) {
-            alert("Чтобы дарить карты, откройте приложение в Telegram и обновите его ✨");
+            showGiftToast("Чтобы дарить карты, откройте приложение в Telegram и обновите его ✨");
             return;
         }
 
         const cardNumber = getCardNumberFromPath(activeSharePath);
         const scriptUrl = (typeof EVENT_CONFIG !== 'undefined') ? EVENT_CONFIG.notifyScriptUrl : '';
         if (!cardNumber || !scriptUrl) {
-            alert("Не удалось подготовить подарок. Попробуйте ещё раз.");
+            showGiftToast("Не удалось подготовить подарок. Попробуйте ещё раз.");
             return;
         }
 
@@ -975,11 +975,11 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (sent) registerShareReward('gift');
                 });
             } else {
-                alert("Не удалось подготовить подарок. Попробуйте ещё раз немного позже.");
+                showGiftToast("Не удалось подготовить подарок. Попробуйте ещё раз немного позже.");
             }
         } catch (error) {
             console.error("Ошибка подготовки подарка:", error);
-            alert("Не удалось подготовить подарок. Проверьте интернет и попробуйте ещё раз.");
+            showGiftToast("Не удалось подготовить подарок. Проверьте интернет и попробуйте ещё раз.");
         } finally {
             clearTimeout(timeoutId);
             isGiftPreparing = false;
@@ -1259,19 +1259,22 @@ document.addEventListener('DOMContentLoaded', () => {
         window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    // «Подарить карту подруге» с экрана «Твой путь»: берём последнюю вытянутую карту
+    // «Подарить карту подруге» с экрана «Твой путь» (и из «Круга света»): берём последнюю вытянутую карту
+    function giftLastCard(sourceBtn) {
+        triggerSoftHaptic();
+        let savedNum = 0;
+        try { savedNum = parseInt(localStorage.getItem('lastDrawnCardNumber') || '0', 10) || 0; } catch (_) {}
+        if (!savedNum || savedNum < 1 || savedNum > TOTAL_CARDS) {
+            showGiftToast('Сначала вытяните карту дня, и её можно будет подарить ✨');
+            return;
+        }
+        activeSharePath = `images/${savedNum}.jpeg`;
+        startGiftShare(sourceBtn || pathEls.giftBtn);
+    }
+    window.giftLastCard = giftLastCard;
+
     if (pathEls.giftBtn) {
-        pathEls.giftBtn.addEventListener('click', () => {
-            triggerSoftHaptic();
-            let hasCard = false;
-            try { hasCard = !!localStorage.getItem('lastDrawnCardNumber'); } catch (_) {}
-            if (!hasCard) {
-                showGiftToast('Сначала вытяните карту дня, и её можно будет подарить ✨');
-                return;
-            }
-            activeSharePath = currentCardPath;
-            startGiftShare(pathEls.giftBtn);
-        });
+        pathEls.giftBtn.addEventListener('click', () => giftLastCard(pathEls.giftBtn));
     }
 
     if (pathEls.collectionCard) {

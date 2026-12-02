@@ -2504,8 +2504,12 @@
         const refGiftBtn = document.getElementById('mandalaRefGiftBtn');
         if (refGiftBtn) refGiftBtn.addEventListener('click', () => {
             haptic('select');
-            const legacyGift = document.getElementById('pathGiftBtn');
-            if (legacyGift) legacyGift.click();
+            if (typeof window.giftLastCard === 'function') {
+                window.giftLastCard(refGiftBtn);
+            } else {
+                const legacyGift = document.getElementById('pathGiftBtn');
+                if (legacyGift) legacyGift.click();
+            }
         });
 
         const refCopyBtn = document.getElementById('mandalaRefCopyBtn');
