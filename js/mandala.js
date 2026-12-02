@@ -943,6 +943,15 @@
         return !!(chip && chip.offsetParent !== null && !chip.classList.contains('is-mandala-hidden'));
     }
 
+    function isPracticeStepVisible() {
+        const ids = ['cardDrawStage', 'step2-audio', 'step3-video'];
+        for (let i = 0; i < ids.length; i++) {
+            const el = document.getElementById(ids[i]);
+            if (el && el.offsetParent !== null) return true;
+        }
+        return false;
+    }
+
     function syncHud() {
         const crownCanvas = document.getElementById('mandalaCrownCanvas');
         if (crownCanvas && crownCanvas._thumbCtrl && crownCanvas.offsetParent !== null) {
@@ -950,7 +959,7 @@
         }
         if (!hud || !isVip()) return;
         const daily = document.getElementById('daily');
-        const show = state.active && daily && daily.classList.contains('active') && !chipVisible();
+        const show = state.active && daily && daily.classList.contains('active') && !chipVisible() && isPracticeStepVisible();
         hud.classList.toggle('is-on', !!show);
         const pr = getProgress();
         if (hudSilver) hudSilver.textContent = String(pr.dropsP);

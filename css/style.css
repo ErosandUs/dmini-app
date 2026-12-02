@@ -7941,7 +7941,7 @@ html:not(.mandala-vip) #sheetGiftBar {
 /* 14.11.2026: счётчик талисманов на экранах практики и перелёт «+1» (js/mandala.js) */
 .drop-hud {
     position: fixed;
-    top: max(calc(var(--app-header-padding-top, 0px) + 8px), 80px);
+    top: calc(var(--app-header-padding-top, 56px) + 2px);
     left: 50%;
     z-index: 2500;
     display: flex;
