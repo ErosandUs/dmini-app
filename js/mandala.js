@@ -330,10 +330,17 @@
     let state = loadState();
     let disabledTouched = false;
     let activeViewLevel = Math.max(1, Math.min(LEVEL_COUNT, state.level || 1));
+    let initialSyncPromise = null;
+    let serverSynced = false;
+
+    function hasServer() {
+        const tg = window.Telegram && window.Telegram.WebApp;
+        return !!(typeof EVENT_CONFIG !== 'undefined' && EVENT_CONFIG.notifyScriptUrl && tg && tg.initData);
+    }
 
     function saveState(skipCloud) {
         try { localStorage.setItem(stateStorageKey(), JSON.stringify(state)); } catch (_) {}
-        if (!skipCloud) pushCloud();
+        if (!skipCloud && !hasServer()) pushCloud();
     }
 
     function getCloud() {
@@ -348,6 +355,7 @@
 
     let cloudTimer = null;
     function pushCloud() {
+        if (hasServer()) return;
         const cloud = getCloud();
         if (!cloud) return;
         clearTimeout(cloudTimer);
@@ -356,8 +364,9 @@
         }, 400);
     }
 
-    // Слияние с облаком (другое устройство): счётчики — максимум, раскраска — от более продвинутой мандалы
+    // Слияние с облаком (только вне Telegram / без сервера): счётчики — максимум, раскраска — от более продвинутой мандалы
     function pullCloud() {
+        if (hasServer()) return;
         const cloud = getCloud();
         if (!cloud) return;
         try {
@@ -505,14 +514,18 @@
                     ? '✨ По вашей ссылке пришла подруга: +2 золотых талисмана ☀️'
                     : `✨ По вашей ссылке пришли подруги (${diff}): +${diff * 2} ☀️`);
                 trackMandalaGoal('ref_bonus_received', { count: diff, total: newRefCount });
+            } else if (newRefCount < prevNotified) {
+                state.refNotifiedCount = newRefCount;
             }
         }
 
-        const sReset = Number(srv.resetAt) || 0;
-        const lReset = Number(state.resetAt) || 0;
-        if (sReset > lReset) {
-            state.resetAt = sReset;
-            state.level = srv.level || 1;
+        if (hasServer()) {
+            // Полный серверный авторитет: таблица mandala_balances — единственный источник правды
+            state.practiceAll = Math.max(0, Number(srv.practiceAll) || 0);
+            state.goldAll = Math.max(0, Number(srv.goldAll) || 0);
+            state.practiceSpent = Math.max(0, Number(srv.practiceSpent) || 0);
+            state.goldSpent = Math.max(0, Number(srv.goldSpent) || 0);
+            state.level = Math.max(1, Math.min(LEVEL_COUNT, Number(srv.level) || 1));
             state.done = !!srv.done;
             state.paints = normalizePaintsMap(srv.paints);
             state.paintRev = normalizePaintRev(srv.paintRev);
@@ -521,62 +534,87 @@
                 state.paints[sk] = normalizePaintObj(srv.paint);
             }
             syncCurrentPaintAlias();
-            state.practiceSpent = srv.practiceSpent || 0;
-            state.goldSpent = srv.goldSpent || 0;
             state.quests = normalizeQuests(srv.quests);
-            state.practiceAll = Math.max(0, Number(srv.practiceAll) || 0);
-            state.goldAll = Math.max(0, Number(srv.goldAll) || 0);
             state.effects = normalizeEffectsMap(srv.effects);
             state.disabledEffects = filterDisabledByOwned(srv.disabledEffects, state.effects);
             state.effectTrials = normalizeEffectsMap(srv.effectTrials);
-            activeViewLevel = Math.max(1, Math.min(LEVEL_COUNT, state.level));
-        } else if (sReset === lReset) {
-            if (typeof srv.practiceAll === 'number') state.practiceAll = Math.max(state.practiceAll, srv.practiceAll);
-            if (typeof srv.goldAll === 'number') state.goldAll = Math.max(state.goldAll, srv.goldAll);
-            if (typeof srv.practiceSpent === 'number') state.practiceSpent = Math.max(state.practiceSpent, srv.practiceSpent);
-            if (typeof srv.goldSpent === 'number') state.goldSpent = Math.max(state.goldSpent, srv.goldSpent);
-            state.effects = mergeEffectsMap(state.effects, srv.effects);
-            state.effectTrials = mergeEffectsMap(state.effectTrials, srv.effectTrials);
-            if (!disabledTouched && srv.disabledEffects) {
-                state.disabledEffects = filterDisabledByOwned(srv.disabledEffects, state.effects);
-            } else {
-                state.disabledEffects = filterDisabledByOwned(state.disabledEffects, state.effects);
-            }
-            const sPaints = normalizePaintsMap(srv.paints);
-            const sRev = normalizePaintRev(srv.paintRev);
-            const sKey = artKeyOf(srv.level || 1);
-            if ((!sPaints[sKey] || !Object.keys(sPaints[sKey]).length) && srv.paint && !(sRev[sKey] > 0)) {
-                sPaints[sKey] = normalizePaintObj(srv.paint);
-            }
-            const prevLevel = state.level;
-            if ((srv.level || 1) > state.level || (srv.done && !state.done)) {
+            state.flags = (srv.flags && typeof srv.flags === 'object') ? Object.assign({}, srv.flags) : {};
+            state.storyDay = String(srv.storyDay || '');
+            if (typeof srv.firstSeen === 'number' && srv.firstSeen > 0) state.firstSeen = srv.firstSeen;
+            state.resetAt = Math.max(0, Number(srv.resetAt) || 0);
+            state.active = true;
+            activeViewLevel = isLiteMode() ? 1 : Math.max(1, Math.min(LEVEL_COUNT, state.level));
+        } else {
+            const sReset = Number(srv.resetAt) || 0;
+            const lReset = Number(state.resetAt) || 0;
+            if (sReset > lReset) {
+                state.resetAt = sReset;
                 state.level = srv.level || 1;
                 state.done = !!srv.done;
-            }
-            ART_KEYS.forEach(k => {
-                const sr = sRev[k] || 0, lr = state.paintRev[k] || 0;
-                if (sr > lr) {
-                    state.paintRev[k] = sr;
-                    if (sPaints[k] && Object.keys(sPaints[k]).length) state.paints[k] = sPaints[k];
-                    else delete state.paints[k];
-                } else if (sr === lr) {
-                    const lp = state.paints[k] || {}, sp = sPaints[k] || {};
-                    const comb = Object.assign({}, sp, lp);
-                    if (Object.keys(comb).length) state.paints[k] = comb;
+                state.paints = normalizePaintsMap(srv.paints);
+                state.paintRev = normalizePaintRev(srv.paintRev);
+                const sk = artKeyOf(state.level);
+                if ((!state.paints[sk] || !Object.keys(state.paints[sk]).length) && srv.paint && !(state.paintRev[sk] > 0)) {
+                    state.paints[sk] = normalizePaintObj(srv.paint);
                 }
-            });
-            if (state.level !== prevLevel) activeViewLevel = Math.max(1, Math.min(LEVEL_COUNT, state.level));
-            for (let l = 1; l < state.level; l++) ensureCompletedMandalaPaint(state, l);
-            if (state.done) ensureCompletedMandalaPaint(state, state.level);
-            syncCurrentPaintAlias();
-            const sq = normalizeQuests(srv.quests);
-            Object.keys(sq).forEach(k => {
-                const lq = state.quests[k] || { shares: 0, done: false };
-                const shares = Math.max(lq.shares || 0, sq[k].shares || 0);
-                state.quests[k] = { shares, done: !!(lq.done || sq[k].done || shares >= QUEST_TARGET) };
-            });
-            if (srv.flags && typeof srv.flags === 'object') {
-                state.flags = Object.assign({}, srv.flags, state.flags);
+                syncCurrentPaintAlias();
+                state.practiceSpent = srv.practiceSpent || 0;
+                state.goldSpent = srv.goldSpent || 0;
+                state.quests = normalizeQuests(srv.quests);
+                state.practiceAll = Math.max(0, Number(srv.practiceAll) || 0);
+                state.goldAll = Math.max(0, Number(srv.goldAll) || 0);
+                state.effects = normalizeEffectsMap(srv.effects);
+                state.disabledEffects = filterDisabledByOwned(srv.disabledEffects, state.effects);
+                state.effectTrials = normalizeEffectsMap(srv.effectTrials);
+                activeViewLevel = Math.max(1, Math.min(LEVEL_COUNT, state.level));
+            } else if (sReset === lReset) {
+                if (typeof srv.practiceAll === 'number') state.practiceAll = Math.max(state.practiceAll, srv.practiceAll);
+                if (typeof srv.goldAll === 'number') state.goldAll = Math.max(state.goldAll, srv.goldAll);
+                if (typeof srv.practiceSpent === 'number') state.practiceSpent = Math.max(state.practiceSpent, srv.practiceSpent);
+                if (typeof srv.goldSpent === 'number') state.goldSpent = Math.max(state.goldSpent, srv.goldSpent);
+                state.effects = mergeEffectsMap(state.effects, srv.effects);
+                state.effectTrials = mergeEffectsMap(state.effectTrials, srv.effectTrials);
+                if (!disabledTouched && srv.disabledEffects) {
+                    state.disabledEffects = filterDisabledByOwned(srv.disabledEffects, state.effects);
+                } else {
+                    state.disabledEffects = filterDisabledByOwned(state.disabledEffects, state.effects);
+                }
+                const sPaints = normalizePaintsMap(srv.paints);
+                const sRev = normalizePaintRev(srv.paintRev);
+                const sKey = artKeyOf(srv.level || 1);
+                if ((!sPaints[sKey] || !Object.keys(sPaints[sKey]).length) && srv.paint && !(sRev[sKey] > 0)) {
+                    sPaints[sKey] = normalizePaintObj(srv.paint);
+                }
+                const prevLevel = state.level;
+                if ((srv.level || 1) > state.level || (srv.done && !state.done)) {
+                    state.level = srv.level || 1;
+                    state.done = !!srv.done;
+                }
+                ART_KEYS.forEach(k => {
+                    const sr = sRev[k] || 0, lr = state.paintRev[k] || 0;
+                    if (sr > lr) {
+                        state.paintRev[k] = sr;
+                        if (sPaints[k] && Object.keys(sPaints[k]).length) state.paints[k] = sPaints[k];
+                        else delete state.paints[k];
+                    } else if (sr === lr) {
+                        const lp = state.paints[k] || {}, sp = sPaints[k] || {};
+                        const comb = Object.assign({}, sp, lp);
+                        if (Object.keys(comb).length) state.paints[k] = comb;
+                    }
+                });
+                if (state.level !== prevLevel) activeViewLevel = Math.max(1, Math.min(LEVEL_COUNT, state.level));
+                for (let l = 1; l < state.level; l++) ensureCompletedMandalaPaint(state, l);
+                if (state.done) ensureCompletedMandalaPaint(state, state.level);
+                syncCurrentPaintAlias();
+                const sq = normalizeQuests(srv.quests);
+                Object.keys(sq).forEach(k => {
+                    const lq = state.quests[k] || { shares: 0, done: false };
+                    const shares = Math.max(lq.shares || 0, sq[k].shares || 0);
+                    state.quests[k] = { shares, done: !!(lq.done || sq[k].done || shares >= QUEST_TARGET) };
+                });
+                if (srv.flags && typeof srv.flags === 'object') {
+                    state.flags = Object.assign({}, srv.flags, state.flags);
+                }
             }
         }
         if (JSON.stringify(state) !== before) {
@@ -610,14 +648,13 @@
     }
 
     function syncEconomy() {
-        return callEconomyApi({ action: 'economySync', state: buildEconomySnapshot() });
+        return callEconomyApi({ action: 'economySync' });
     }
 
     function sendEconomyEvent(evt) {
         return callEconomyApi({
             action: 'economyEvent',
-            event: evt,
-            state: buildEconomySnapshot()
+            event: evt
         });
     }
 
@@ -1068,14 +1105,32 @@
         return true;
     }
 
-    // ---------- Запуск: перенос накопленного и поводы при входе ----------
+    // ---------- Запуск: серверный авторитет в Telegram, локальный режим вне Telegram ----------
     function init() {
         const now = Date.now();
         const collection = readCollection();
-        let didAlphaReset = false;
+
+        if (hasServer()) {
+            state.active = true;
+            state.lastVisit = now;
+            if (!state.firstSeen) state.firstSeen = now;
+            if (isLiteMode()) {
+                state.level = 1;
+                activeViewLevel = 1;
+                state.done = false;
+                state.hintSeen = true;
+            }
+            ensureQuest(state.level);
+            saveState(true);
+            renderChip();
+            bindUi();
+            setupHud();
+            initialSyncPromise = syncEconomy().finally(() => { serverSynced = true; });
+            return;
+        }
 
         if (isLiteMode()) {
-            // Одноразовый чистый старт Альфа-теста для всех не-VIP (единый resetAt для всех устройств)
+            // Одноразовый чистый старт Альфа-теста для всех не-VIP (локальный фолбэк вне Telegram)
             if (!state.flags || !state.flags[ALPHA_RESET_FLAG]) {
                 const prevBoughtP = state.boughtP || 0;
                 const prevBoughtG = state.boughtG || 0;
@@ -1104,7 +1159,6 @@
                 state.resetAt = ALPHA_RESET_AT;
                 state.hintSeen = true;
                 state.active = true;
-                didAlphaReset = true;
             }
             state.level = 1;
             activeViewLevel = 1;
@@ -1146,7 +1200,6 @@
         bindUi();
         setupHud();
         pullCloud();
-        setTimeout(syncEconomy, 1200);
     }
 
     // ---------- Кнопка-медальон на главной (вместо Луны и старой боковой плашки) ----------
@@ -2098,13 +2151,14 @@
         const idx = arr.indexOf(effectId);
         if (idx === -1) arr.push(effectId);
         else arr.splice(idx, 1);
+        const enabled = idx !== -1;
         if (arr.length) state.disabledEffects[key] = arr;
         else delete state.disabledEffects[key];
         saveState();
         haptic('select');
         if (view && viewLevel === level && view.setEffects) view.setEffects(activeEffectsOf(level));
         renderChip();
-        syncEconomy();
+        sendEconomyEvent({ type: 'effect_toggle', mandalaKey: key, level, effectId, enabled });
         openEffectsModal();
     }
 
@@ -2645,8 +2699,7 @@
         } catch (_) {}
     }
 
-    function onOpen() {
-        const lite = isLiteMode();
+    function finishOnOpen(lite) {
         const pr = lite ? getLevelProgress(1) : getProgress();
         trackMandalaGoal('mandala_open', {
             mode: lite ? 'lite' : 'vip',
@@ -2655,9 +2708,18 @@
             complete: !!pr.complete,
             gift_claimed: !!(state.flags && state.flags[ALPHA_WELCOME_FLAG])
         });
-        if (lite && !(state.flags && state.flags[ALPHA_WELCOME_FLAG])) {
+        if (lite && isPathOpen() && !(state.flags && state.flags[ALPHA_WELCOME_FLAG])) {
             openAlphaWelcome();
         }
+    }
+
+    function onOpen() {
+        const lite = isLiteMode();
+        if (lite && hasServer() && !serverSynced && initialSyncPromise) {
+            Promise.race([initialSyncPromise, new Promise(r => setTimeout(r, 2500))]).then(() => finishOnOpen(lite));
+            return;
+        }
+        finishOnOpen(lite);
     }
 
     function start() {
