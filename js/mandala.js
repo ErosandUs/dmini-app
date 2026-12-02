@@ -10,8 +10,8 @@
     const CLOUD_KEY = 'mandala_state_v1';
     const VIP_ONLY = true;                              // 24.11.2026: полный режим для VIP
     const LITE_ALPHA_MODE = true;                       // 02.12.2026: открытый Альфа-тест 1-й мандалы для всех (VIP остаётся в полном режиме)
-    const ALPHA_RESET_AT = Date.UTC(2026, 11, 2, 0, 0, 0); // 2026-12-02 00:00:00 UTC — единая точка сброса для не-VIP
-    const ALPHA_RESET_FLAG = 'alpha_p1_v1';             // флаг одноразового альфа-сброса
+    const ALPHA_RESET_AT = Date.UTC(2026, 11, 2, 15, 0, 0); // 2026-12-02 15:00:00 UTC — единая точка сброса для не-VIP
+    const ALPHA_RESET_FLAG = 'alpha_p1_v2';             // флаг одноразового альфа-сброса
     const ALPHA_WELCOME_FLAG = 'alpha_welcome_v1';      // флаг полученного подарка от мастера Джамили
     const ALPHA_WELCOME_SILVER = 6;                     // стартовый подарок: +6 серебряных талисманов
     const ALPHA_WELCOME_GOLD = 2;                       // стартовый подарок: +2 золотых талисмана
