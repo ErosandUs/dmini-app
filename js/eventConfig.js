@@ -44,6 +44,7 @@ const EVENT_CONFIG = {
 
     // 9. Ссылки и промокоды:
     botUsername: "Djamiliakha_bot",
+    miniAppLink: "https://t.me/Djamiliakha_bot",
     registrationLink: "https://djamiliakha.ru/sacral-woman",
     donationLink: "https://pay.cloudtips.ru/p/f430db35",
     promoReceiver: "ЛЮБОВЬ15",

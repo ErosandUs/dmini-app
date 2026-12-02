@@ -201,7 +201,18 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // --- НАСТРОЙКИ ---
-    const BOT_LINK = "https://t.me/Djamiliakha_bot?start=go"; // Ваша актуальная ссылка на бота
+    const BOT_LINK = "https://t.me/Djamiliakha_bot?start=go"; // Ссылка с /start для подписки на бота (SendPulse)
+    function buildReferralLink(channel) {
+        const base = (typeof EVENT_CONFIG !== 'undefined' && EVENT_CONFIG.miniAppLink)
+            ? EVENT_CONFIG.miniAppLink
+            : 'https://t.me/Djamiliakha_bot';
+        const user = window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe && window.Telegram.WebApp.initDataUnsafe.user;
+        const uid = user && user.id ? String(user.id).replace(/\D+/g, '') : '';
+        if (!uid) return BOT_LINK;
+        const ch = String(channel || '').replace(/[^a-z]/g, '');
+        return `${base}?startapp=r_${uid}${ch ? '_' + ch : ''}`;
+    }
+    window.buildReferralLink = buildReferralLink;
     const TOTAL_CARDS = 71; 
     const STORAGE_KEY = "mystic_collection"; // Ключ для локального хранилища коллекции
 
@@ -404,6 +415,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function showCooldownDashboard() {
         setDashboardAwake(true);
+        if (window.Notifications && typeof window.Notifications.onFirstCardDrawn === 'function') {
+            window.Notifications.onFirstCardDrawn();
+        }
     }
 
     function showSleepingDashboard() {
@@ -1098,10 +1112,10 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         } catch (_) {}
 
-        // С этапа 2 лепестки и сообщение даёт личная мандала (у не-VIP — тихий учёт)
+        // С этапа 2 лепестки и сообщение даёт личная мандала (VIP и открытый Альфа-тест)
         if (window.Mandala) {
             window.Mandala.award(kind === 'story' ? 'story' : 'gift');
-            if (isUserVIP()) return;
+            if (isUserVIP() || (typeof window.Mandala.isEnabled === 'function' && window.Mandala.isEnabled())) return;
         }
         renderGiftCounter();
         // 14.11.2026: пока мандалы только у VIP, остальным — обычный тост без счёта талисманов
@@ -1118,7 +1132,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (mandalaCrownBtn) {
         mandalaCrownBtn.addEventListener('click', () => {
             triggerSoftHaptic();
-            if (isUserVIP()) {
+            const mandalaEnabled = isUserVIP() || !!(window.Mandala && typeof window.Mandala.isEnabled === 'function' && window.Mandala.isEnabled());
+            if (mandalaEnabled) {
                 openPathScreen();
             } else if (window.Mandala && typeof window.Mandala.showDevNotice === 'function') {
                 window.Mandala.showDevNotice();
@@ -1231,7 +1246,10 @@ document.addEventListener('DOMContentLoaded', () => {
             console.error('Ошибка расчета сакрального прогресса:', e);
         }
         renderPathScreen();
-        if (window.Mandala) window.Mandala.renderPath();
+        if (window.Mandala) {
+            window.Mandala.renderPath();
+            if (typeof window.Mandala.onOpen === 'function') window.Mandala.onOpen();
+        }
         if (typeof syncFieldCounterVisibility === 'function') {
             syncFieldCounterVisibility();
         }
@@ -1303,7 +1321,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const params = {
                 text: "Получи своё послание от Вселенной! @Djamilia_Kha ✨", 
                 widget_link: { 
-                    url: BOT_LINK, 
+                    url: buildReferralLink('story'), 
                     name: "Получить послание 💫" 
                 }
             };
@@ -2911,7 +2929,7 @@ document.addEventListener('DOMContentLoaded', () => {
             triggerSoftHaptic();
             trackGoal('share_audio', { track: currentAudioName });
             trackGoal('share_any', { method: 'audio', track: currentAudioName });
-            const text = `🎧 Я прослушала трансформационное послание «${currentAudioName}». Узнай, что Вселенная хочет сказать тебе:\n${BOT_LINK}`;
+            const text = `🎧 Я прослушала трансформационное послание «${currentAudioName}». Узнай, что Вселенная хочет сказать тебе:\n${buildReferralLink('audio')}`;
             openTelegramShare(text);
         });
     }
@@ -3352,7 +3370,11 @@ document.addEventListener('DOMContentLoaded', () => {
     // Виджет прогресса в «Моей коллекции» теперь ведёт на экран «Твой путь» (шторка оставлена в разметке, но не открывается)
     // 14.11.2026: виджет открывает экран «Твой путь» с мандалами, только когда мандала включена
     // (пока — у VIP, см. VIP_ONLY в js/mandala.js). У остальных виджет только показывает прогресс и не открывается.
-    const openPathOrSheet = () => { if (isUserVIP() && window.Mandala) openPathScreen(); };
+    const openPathOrSheet = () => {
+        if (window.Mandala && (isUserVIP() || (typeof window.Mandala.isEnabled === 'function' && window.Mandala.isEnabled()))) {
+            openPathScreen();
+        }
+    };
     if (sacredProgressWidget) {
         sacredProgressWidget.addEventListener('click', openPathOrSheet);
         sacredProgressWidget.addEventListener('keydown', (e) => {

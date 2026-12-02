@@ -23,7 +23,7 @@
     <!-- Официальный скрипт Telegram WebApp -->
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
 
-    <link rel="stylesheet" href="css/style.css?v=79">
+    <link rel="stylesheet" href="css/style.css?v=81">
     <link rel="stylesheet" href="css/cardFlip.css?v=2">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css" />
 
@@ -1099,6 +1099,9 @@
                 <div class="mandala-palette mandala-palette--night" id="mandalaPalette" role="group" aria-label="Выбор картины" hidden></div>
 
                 <p class="mandala-caption" id="mandalaCaption"></p>
+                <div class="mandala-progress-bar" id="mandalaProgressBar" aria-hidden="true">
+                    <div class="mandala-progress-fill" id="mandalaProgressFill"></div>
+                </div>
                 <div class="mandala-levels" id="mandalaLevels" role="group" aria-label="Выбор мандалы"></div>
                 <div class="mandala-view-banner" id="mandalaViewBanner" hidden>
                     <span class="mandala-view-banner-text" id="mandalaViewBannerText">Просмотр пройденной мандалы</span>
@@ -1106,26 +1109,28 @@
                 </div>
                 <p class="mandala-subcaption" id="mandalaSubcaption"></p>
 
-                <div class="mandala-legend" aria-label="Баланс талисманов">
-                    <span class="mandala-talisman-pill mandala-talisman-pill--silver">
-                        <svg class="talisman-ico talisman-ico--silver" width="18" height="18" viewBox="0 0 80 80" aria-hidden="true"><use href="#talisman-silver"></use></svg>
-                        <strong id="mandalaSilverCount">0</strong>
-                        <span>серебро</span>
-                    </span>
-                    <span class="mandala-talisman-pill mandala-talisman-pill--gold">
-                        <svg class="talisman-ico talisman-ico--gold" width="18" height="18" viewBox="0 0 80 80" aria-hidden="true"><use href="#talisman-gold"></use></svg>
-                        <strong id="mandalaGoldCount">0</strong>
-                        <span>золото</span>
-                    </span>
-                </div>
+                <div class="mandala-wallet-card" id="mandalaWalletCard">
+                    <div class="mandala-legend" aria-label="Баланс талисманов">
+                        <span class="mandala-talisman-pill mandala-talisman-pill--silver">
+                            <svg class="talisman-ico talisman-ico--silver" width="18" height="18" viewBox="0 0 80 80" aria-hidden="true"><use href="#talisman-silver"></use></svg>
+                            <strong id="mandalaSilverCount">0</strong>
+                            <span>серебро</span>
+                        </span>
+                        <span class="mandala-talisman-pill mandala-talisman-pill--gold">
+                            <svg class="talisman-ico talisman-ico--gold" width="18" height="18" viewBox="0 0 80 80" aria-hidden="true"><use href="#talisman-gold"></use></svg>
+                            <strong id="mandalaGoldCount">0</strong>
+                            <span>золото</span>
+                        </span>
+                    </div>
 
-                <button type="button" class="mandala-convert-btn" id="mandalaConvertBtn" disabled>
-                    <span>Превратить 3</span>
-                    <svg class="talisman-ico talisman-ico--silver" width="16" height="16" viewBox="0 0 80 80" aria-hidden="true"><use href="#talisman-silver"></use></svg>
-                    <span aria-hidden="true">→</span>
-                    <span>1</span>
-                    <svg class="talisman-ico talisman-ico--gold" width="16" height="16" viewBox="0 0 80 80" aria-hidden="true"><use href="#talisman-gold"></use></svg>
-                </button>
+                    <button type="button" class="mandala-convert-btn" id="mandalaConvertBtn" disabled>
+                        <span>Превратить 3</span>
+                        <svg class="talisman-ico talisman-ico--silver" width="16" height="16" viewBox="0 0 80 80" aria-hidden="true"><use href="#talisman-silver"></use></svg>
+                        <span aria-hidden="true">→</span>
+                        <span>1</span>
+                        <svg class="talisman-ico talisman-ico--gold" width="16" height="16" viewBox="0 0 80 80" aria-hidden="true"><use href="#talisman-gold"></use></svg>
+                    </button>
+                </div>
 
                 <button type="button" class="cd-btn cd-btn--secondary cd-btn--block mandala-effects-btn" id="mandalaEffectsBtn">
                     <span class="mandala-effects-btn-inner">
@@ -1137,13 +1142,28 @@
 
                 <div class="mandala-quest-card" id="mandalaQuestCard">
                     <div class="mandala-quest-head">
-                        <span class="mandala-quest-title">Задание: Поделиться светом</span>
+                        <span class="mandala-quest-title">Поделиться светом</span>
                         <span class="mandala-quest-progress" id="mandalaQuestProgress">0 / 5</span>
                     </div>
                     <div class="mandala-quest-bar" aria-hidden="true">
                         <div class="mandala-quest-fill" id="mandalaQuestFill"></div>
                     </div>
-                    <p class="mandala-quest-desc" id="mandalaQuestDesc">+3 серебра за каждый шаг и +6 за выполнение</p>
+                    <p class="mandala-quest-desc" id="mandalaQuestDesc">За отправку подруге (раз в 24 ч) или сторис: +1 серебряный талисман</p>
+                </div>
+
+                <div class="mandala-ref-card" id="mandalaRefCard">
+                    <div class="mandala-ref-head">
+                        <span class="mandala-ref-title">Круг света · Ваши подруги</span>
+                        <span class="mandala-ref-badge" id="mandalaRefProgress">
+                            <span id="mandalaRefCount">0 / 30</span>
+                            <svg class="talisman-ico talisman-ico--gold" width="15" height="15" viewBox="0 0 80 80" aria-hidden="true"><use href="#talisman-gold"></use></svg>
+                        </span>
+                    </div>
+                    <p class="mandala-ref-desc" id="mandalaRefDesc">Приглашайте подруг по своей ссылке: +2 ☀️ Вам и +1 ☀️ подруге после 1-й её карты</p>
+                    <div class="mandala-ref-actions">
+                        <button type="button" class="mandala-ref-btn mandala-ref-btn--primary" id="mandalaRefGiftBtn">Подарить карту 💌</button>
+                        <button type="button" class="mandala-ref-btn mandala-ref-btn--secondary" id="mandalaRefCopyBtn">Скопировать ссылку</button>
+                    </div>
                 </div>
 
                 <button type="button" class="cd-btn cd-btn--primary cd-btn--block" id="mandalaGiftBtn">Подарить мандалу подруге 💌</button>
@@ -1373,19 +1393,19 @@
 
     <script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js" defer></script>
     
-    <script src="js/eventConfig.js?v=14" defer></script>
+    <script src="js/eventConfig.js?v=15" defer></script>
     
     <script src="js/appData.js?v=12" defer></script> 
     
     <script src="js/cardFlip.js?v=2" defer></script>
-    <script id="appScript" src="js/app.js?v=80" defer></script>
+    <script id="appScript" src="js/app.js?v=82" defer></script>
     <!-- 14.11.2026: живописные мандалы. js/mandalaArt.js (плоские SVG) больше не подключается, файл оставлен -->
     <script src="js/mandalaCanvas.js?v=13" defer></script>
     <script src="js/mandala-p1.js?v=1" defer></script>
     <script src="js/mandala-p2.js?v=3" defer></script>
-    <script src="js/mandala.js?v=17" defer></script>
+    <script src="js/mandala.js?v=19" defer></script>
     <script src="js/mandalaShared.js?v=3" defer></script>
     <script src="js/eventPopup.js?v=20" defer></script>
-    <script src="js/notifications.js?v=4" defer></script>
+    <script src="js/notifications.js?v=5" defer></script>
 </body>
 </html>

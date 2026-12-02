@@ -8,7 +8,13 @@
 
     const STATE_KEY = 'mandala_state_v1';
     const CLOUD_KEY = 'mandala_state_v1';
-    const VIP_ONLY = true;                              // 24.11.2026: экран мандал открывается только VIP; остальным — медальон и «в разработке»
+    const VIP_ONLY = true;                              // 24.11.2026: полный режим для VIP
+    const LITE_ALPHA_MODE = true;                       // 02.12.2026: открытый Альфа-тест 1-й мандалы для всех (VIP остаётся в полном режиме)
+    const ALPHA_RESET_AT = Date.UTC(2026, 11, 2, 0, 0, 0); // 2026-12-02 00:00:00 UTC — единая точка сброса для не-VIP
+    const ALPHA_RESET_FLAG = 'alpha_p1_v1';             // флаг одноразового альфа-сброса
+    const ALPHA_WELCOME_FLAG = 'alpha_welcome_v1';      // флаг полученного подарка от мастера Джамили
+    const ALPHA_WELCOME_SILVER = 6;                     // стартовый подарок: +6 серебряных талисманов
+    const ALPHA_WELCOME_GOLD = 2;                       // стартовый подарок: +2 золотых талисмана
     const STATE_V = 3;                                  // 3 — живописные мандалы (области другие, раскраска с нуля)
     const ART_KEYS = ['p1', 'p2', 'p3', 'p4', 'p5'];    // мандала 1..5 → данные window.MANDALA_RICH[ключ]
     const LEVEL_COUNT = ART_KEYS.length;
@@ -18,8 +24,11 @@
     const REPAINT_COST = 9;                             // 9 золотых за полную перерисовку мандалы (без возврата талисманов)
     const EFFECT_PREVIEW_MS = 5000;                     // бесплатная примерка на 5 секунд (1 раз на эффект на мандалу)
     const QUEST_TARGET = 5;                             // шагов задания на каждую мандалу
-    const QUEST_STEP_SILVER = 3;                        // +3 серебряных за шаг задания
-    const QUEST_BONUS_SILVER = 6;                       // +6 серебряных бонус при закрытии 5/5
+    const QUEST_STEP_SILVER = 1;                        // +1 серебряный за шаг задания (с кулдауном 24ч ЛС / 48ч сторис)
+    const QUEST_BONUS_SILVER = 0;                       // без бонуса за 5/5 (основная награда — в «Круге света» +2 ☀️)
+    const GIFT_COOLDOWN_MS = 24 * 3600 * 1000;          // серверный кулдаун 24 ч на подарок в ЛС
+    const STORY_COOLDOWN_MS = 48 * 3600 * 1000;         // серверный кулдаун 48 ч на сторис
+    const REF_CAP = 30;                                 // потолок оплачиваемых подруг на аккаунт
     const TEST_PACK_SILVER = 30;
     const TEST_PACK_GOLD = 10;
     const LAYER_NAMES = { center: 'Сердце', petals: 'Лепестки', leaves: 'Листья', outer: 'Внешние лепестки', gold: 'Золотые лепестки' };
@@ -97,6 +106,11 @@
             goldAll: 0,         // заработано золотых талисманов за всё время
             boughtP: 0,         // куплено серебряных талисманов (авторитет — сервер)
             boughtG: 0,         // куплено золотых талисманов (авторитет — сервер)
+            refGold: 0,         // золото за приведённых подруг и приветственный +1 ☀️ (авторитет — сервер)
+            refCount: 0,        // сколько уникальных подруг активировалось (авторитет — сервер, до 30)
+            refNotifiedCount: 0,// сколько активаций подруг уже показано тостом на клиенте
+            lastGiftAt: 0,      // время последнего оплаченного подарка в ЛС (авторитет — сервер)
+            lastStoryAt: 0,     // время последней оплаченной сторис (авторитет — сервер)
             practiceSpent: 0,   // потрачено серебряных (раскраска + конвертация)
             goldSpent: 0,       // потрачено золотых на раскраску
             level: 1,           // текущая мандала 1..5 (дальше — когда готова её картина)
@@ -262,6 +276,11 @@
                 s.quests = normalizeQuests(raw.quests);
                 s.boughtP = Math.max(0, parseInt(s.boughtP, 10) || 0);
                 s.boughtG = Math.max(0, parseInt(s.boughtG, 10) || 0);
+                s.refGold = Math.max(0, parseInt(s.refGold, 10) || 0);
+                s.refCount = Math.max(0, parseInt(s.refCount, 10) || 0);
+                s.refNotifiedCount = Math.max(0, parseInt(s.refNotifiedCount, 10) || 0);
+                s.lastGiftAt = Math.max(0, parseInt(s.lastGiftAt, 10) || 0);
+                s.lastStoryAt = Math.max(0, parseInt(s.lastStoryAt, 10) || 0);
                 s.paints = normalizePaintsMap(raw.paints);
                 s.paintRev = normalizePaintRev(raw.paintRev);
                 s.effects = normalizeEffectsMap(raw.effects);
@@ -334,10 +353,18 @@
                 try { remote = JSON.parse(value); } catch (_) {}
                 if (!remote || typeof remote !== 'object' || remote.v !== STATE_V) { pushCloud(); return; }
                 const before = JSON.stringify(state);
+                const rReset = remote.resetAt || 0, lReset = state.resetAt || 0;
+                if (lReset > rReset) {
+                    // Локальный сброс (в т.ч. альфа-сброс) новее облака: не воскрешаем старый баланс, перезаписываем облако
+                    ['boughtP', 'boughtG'].forEach(k => {
+                        state[k] = Math.max(state[k] || 0, remote[k] || 0);
+                    });
+                    pushCloud();
+                    return;
+                }
                 ['practiceAll', 'goldAll', 'boughtP', 'boughtG'].forEach(k => {
                     state[k] = Math.max(state[k] || 0, remote[k] || 0);
                 });
-                const rReset = remote.resetAt || 0, lReset = state.resetAt || 0;
                 if (rReset !== lReset) {
                     // Был сброс раскраски: раскраска и потраченное — с той стороны, где сброс позже,
                     // иначе раскраска с другого устройства вернулась бы
@@ -450,6 +477,22 @@
         const before = JSON.stringify(state);
         if (typeof srv.boughtP === 'number') state.boughtP = Math.max(0, srv.boughtP);
         if (typeof srv.boughtG === 'number') state.boughtG = Math.max(0, srv.boughtG);
+        if (typeof srv.refGold === 'number') state.refGold = Math.max(0, srv.refGold);
+        if (typeof srv.lastGiftAt === 'number') state.lastGiftAt = Math.max(0, srv.lastGiftAt);
+        if (typeof srv.lastStoryAt === 'number') state.lastStoryAt = Math.max(0, srv.lastStoryAt);
+        if (typeof srv.refCount === 'number') {
+            const newRefCount = Math.max(0, srv.refCount);
+            const prevNotified = Math.max(0, state.refNotifiedCount || 0);
+            state.refCount = newRefCount;
+            if (newRefCount > prevNotified) {
+                const diff = newRefCount - prevNotified;
+                state.refNotifiedCount = newRefCount;
+                toast(diff === 1
+                    ? '✨ По вашей ссылке пришла подруга: +2 золотых талисмана ☀️'
+                    : `✨ По вашей ссылке пришли подруги (${diff}): +${diff * 2} ☀️`);
+                trackMandalaGoal('ref_bonus_received', { count: diff, total: newRefCount });
+            }
+        }
 
         const sReset = Number(srv.resetAt) || 0;
         const lReset = Number(state.resetAt) || 0;
@@ -544,6 +587,9 @@
                 if (data && data.status === 'success' && data.state) {
                     applyServerState(data.state);
                 }
+                if (data && data.referralWelcomeGold > 0) {
+                    toast(`🎁 Подарок от подруги на старт: +${data.referralWelcomeGold} золотой талисман ☀️`);
+                }
                 return data;
             })
             .catch(() => null);
@@ -601,7 +647,7 @@
             paintedG,
             complete: !!art && paintedP >= caps.practice && paintedG >= caps.gold,
             dropsP: Math.max(0, (state.practiceAll || 0) + (state.boughtP || 0) - (state.practiceSpent || 0)),
-            dropsG: Math.max(0, (state.goldAll || 0) + (state.boughtG || 0) - (state.goldSpent || 0)),
+            dropsG: Math.max(0, (state.goldAll || 0) + (state.boughtG || 0) + (state.refGold || 0) - (state.goldSpent || 0)),
             quest: questOf(level),
             done: !!state.done
         };
@@ -616,6 +662,7 @@
     // чтобы раскрашенная оставалась живой с посланием, пока человек не решит перейти
     // 24.11.2026: фикс бага двойного золота — золотой талисман выдаётся только при завершении мандалы в paintRegion()
     function maybeAdvance(byUser) {
+        if (isLiteMode()) return false;
         const pr = getProgress();
         if (!pr.complete || state.done) return false;
         if (state.level >= LEVEL_COUNT) {
@@ -736,12 +783,27 @@
         return typeof window.isTelegramPremium === 'function' && !!window.isTelegramPremium();
     }
 
+    function formatCooldownLeft(nextAt) {
+        const ms = Math.max(0, (Number(nextAt) || 0) - Date.now());
+        if (ms <= 0) return '';
+        const mins = Math.ceil(ms / 60000);
+        if (mins < 60) return `${mins} мин`;
+        const hrs = Math.ceil(ms / 3600000);
+        return `${hrs} ч`;
+    }
+
+    function getRefLink(channel) {
+        if (typeof window.buildReferralLink === 'function') return window.buildReferralLink(channel);
+        return BOT_LINK;
+    }
+
     function award(kind, origin) {
         let flying = false;
         const key = cycleKey();
         if (state.cycle.key !== key) state.cycle = { key, card: false, audio: false, video: false, fullBonus: false };
 
         if (kind === 'card' || kind === 'audio' || kind === 'video') {
+            if (isLiteCompleted()) return;
             if (state.cycle[kind]) return;
             state.cycle[kind] = true;
             state.active = true;
@@ -765,7 +827,7 @@
             }
 
             let bonusFlags = [];
-            if (kind === 'card') {
+            if (kind === 'card' && !isLiteMode()) {
                 const streak = readNum('practice_streak_count');
                 if (streak >= 7 && streak % 7 === 0) {
                     const f = 'streak7_' + dayKey();
@@ -785,47 +847,64 @@
             });
         } else if (kind === 'gift' || kind === 'story') {
             if (kind === 'story' && !isPremium()) return;
-            if (window.MandalaShared) window.MandalaShared.onShare();
-            state.active = true;
-            const today = dayKey();
-            if (kind === 'story' && state.storyDay === today) {
-                toast('Спасибо, что поделились ✨ Серебряные талисманы за сторис сегодня уже получены');
-                saveState();
+            if (!isLiteMode() && window.MandalaShared) window.MandalaShared.onShare();
+            if (isLiteCompleted()) {
+                toast(kind === 'story' ? 'Спасибо, что поделились ✨' : 'Подарок отправлен 💌');
                 return;
             }
-            if (kind === 'story') state.storyDay = today;
+            state.active = true;
+            const nowMs = Date.now();
+            const isStory = kind === 'story';
+            const via = isStory ? '✨ Сторис' : '💌 Подарок подруге';
+            const tg = window.Telegram && window.Telegram.WebApp;
+            const hasServer = !!(typeof EVENT_CONFIG !== 'undefined' && EVENT_CONFIG.notifyScriptUrl && tg && tg.initData);
 
+            if (hasServer) {
+                // Серверный авторитет: сервер проверяет кулдаун (24ч ЛС / 48ч сторис) и потолок 5/5
+                sendEconomyEvent({ type: kind, level: state.level }).then(data => {
+                    const res = data && data.shareResult;
+                    if (!res) {
+                        toast(isStory ? 'Спасибо, что поделились ✨' : 'Подарок отправлен 💌');
+                        return;
+                    }
+                    if (res.rewarded) {
+                        const f = flyDrop(origin, 0, { count: '+' + (res.deltaSilver || QUEST_STEP_SILVER) });
+                        toast(`${via}: +${res.deltaSilver || QUEST_STEP_SILVER} серебряный талисман (${res.shares || 1}/${QUEST_TARGET})`);
+                        if (!f) { renderChip(); syncHud(); }
+                        if (isPathOpen()) renderPath();
+                    } else if (res.reason === 'cooldown') {
+                        const left = formatCooldownLeft(res.nextAvailableAt);
+                        toast(left
+                            ? `${via} отправлен! Следующий 🌙 через ${left}, а за подругу +2 ☀️ без ограничений`
+                            : `${via} отправлен! За пришедшую подругу Вы получите +2 ☀️`);
+                    } else if (res.reason === 'cap') {
+                        toast(`${via} отправлен! Шаги этой мандалы собраны (5/5), а за новую подругу +2 ☀️`);
+                    } else {
+                        toast(isStory ? 'Спасибо, что поделились ✨' : 'Подарок отправлен 💌');
+                    }
+                });
+                return;
+            }
+
+            // Фолбэк вне Telegram (локальная проверка тех же правил)
+            const cooldownMs = isStory ? STORY_COOLDOWN_MS : GIFT_COOLDOWN_MS;
+            const lastAt = isStory ? (state.lastStoryAt || 0) : (state.lastGiftAt || 0);
+            if (lastAt > 0 && (nowMs - lastAt) < cooldownMs) {
+                const left = formatCooldownLeft(lastAt + cooldownMs);
+                toast(`${via} отправлен! Следующий 🌙 через ${left}, а за подругу +2 ☀️`);
+                return;
+            }
             const q = ensureQuest(state.level);
             if (q.shares < QUEST_TARGET) {
                 q.shares += 1;
-                let delta = QUEST_STEP_SILVER;
-                let completedNow = false;
-                if (q.shares >= QUEST_TARGET) {
-                    q.done = true;
-                    completedNow = true;
-                    delta += QUEST_BONUS_SILVER;
-                }
-                state.practiceAll += delta;
-                flying = flyDrop(origin, 0, { count: '+' + delta });
-                if (completedNow) {
-                    toast(`✨ Задание мандалы выполнено (${QUEST_TARGET}/${QUEST_TARGET}): +${delta} серебряных талисманов!`);
-                } else {
-                    const via = kind === 'story' ? '✨ Сторис' : '💌 Подарок подруге';
-                    toast(`${via}: +${delta} серебряных талисмана (${q.shares}/${QUEST_TARGET})`);
-                }
+                q.done = q.shares >= QUEST_TARGET;
+                state.practiceAll += QUEST_STEP_SILVER;
+                if (isStory) state.lastStoryAt = nowMs; else state.lastGiftAt = nowMs;
+                flying = flyDrop(origin, 0, { count: '+' + QUEST_STEP_SILVER });
+                toast(`${via}: +${QUEST_STEP_SILVER} серебряный талисман (${q.shares}/${QUEST_TARGET})`);
                 saveState();
-                sendEconomyEvent({
-                    type: kind,
-                    level: state.level,
-                    shares: q.shares,
-                    questDone: q.done,
-                    deltaSilver: delta,
-                    storyDay: state.storyDay
-                });
             } else {
-                toast(kind === 'story'
-                    ? 'Спасибо, что поделились ✨ Задание этой мандалы уже выполнено'
-                    : '💌 Подарок отправлен от души! Задание этой мандалы уже выполнено ✨');
+                toast(`${via} отправлен! Шаги этой мандалы собраны (5/5), а за новую подругу +2 ☀️`);
                 saveState();
             }
         } else {
@@ -848,6 +927,7 @@
         if (!flying) { renderChip(); syncHud(); }
         if (isPathOpen()) renderPath();
         sendEconomyEvent({ type: 'convert', costSilver: CONVERT_RATE, gainGold: 1 });
+        trackMandalaGoal('mandala_convert', { mode: isLiteMode() ? 'lite' : 'vip' });
         return true;
     }
 
@@ -969,37 +1049,76 @@
     function init() {
         const now = Date.now();
         const collection = readCollection();
+        let didAlphaReset = false;
 
-        if (!state.flags.migrated) {
-            state.flags.migrated = now;
-            let draws = 0;
-            let earliest = 0;
-            collection.forEach(item => {
-                const c = item && typeof item === 'object' && item.count ? parseInt(item.count, 10) || 1 : 1;
-                draws += c;
-                const t = item && item.date ? Date.parse(item.date) : NaN;
-                if (!isNaN(t) && (!earliest || t < earliest)) earliest = t;
-            });
-            state.practiceAll += draws;
-            state.goldAll += readNum('gift_sent_count') + readNum('story_share_count') * 3;
-            if (!state.firstSeen) state.firstSeen = earliest || now;
-            if (draws > 0 || readNum('gift_sent_count') || readNum('story_share_count')) state.active = true;
+        if (isLiteMode()) {
+            // Одноразовый чистый старт Альфа-теста для всех не-VIP (единый resetAt для всех устройств)
+            if (!state.flags || !state.flags[ALPHA_RESET_FLAG]) {
+                const prevBoughtP = state.boughtP || 0;
+                const prevBoughtG = state.boughtG || 0;
+                const prevRefGold = state.refGold || 0;
+                const prevRefCount = state.refCount || 0;
+                const prevRefNotified = state.refNotifiedCount || 0;
+                const prevLastGiftAt = state.lastGiftAt || 0;
+                const prevLastStoryAt = state.lastStoryAt || 0;
+                state = emptyState();
+                state.boughtP = prevBoughtP;
+                state.boughtG = prevBoughtG;
+                state.refGold = prevRefGold;
+                state.refCount = prevRefCount;
+                state.refNotifiedCount = prevRefNotified;
+                state.lastGiftAt = prevLastGiftAt;
+                state.lastStoryAt = prevLastStoryAt;
+                state.level = 1;
+                activeViewLevel = 1;
+                state.firstSeen = now;
+                state.lastVisit = now;
+                state.flags = {
+                    migrated: now,
+                    welcome: now,
+                    [ALPHA_RESET_FLAG]: now
+                };
+                state.resetAt = ALPHA_RESET_AT;
+                state.hintSeen = true;
+                state.active = true;
+                didAlphaReset = true;
+            }
+            state.level = 1;
+            activeViewLevel = 1;
+            state.done = false;
+            if (!state.firstSeen) state.firstSeen = now;
+        } else {
+            if (!state.flags.migrated) {
+                state.flags.migrated = now;
+                let draws = 0;
+                let earliest = 0;
+                collection.forEach(item => {
+                    const c = item && typeof item === 'object' && item.count ? parseInt(item.count, 10) || 1 : 1;
+                    draws += c;
+                    const t = item && item.date ? Date.parse(item.date) : NaN;
+                    if (!isNaN(t) && (!earliest || t < earliest)) earliest = t;
+                });
+                state.practiceAll += draws;
+                state.goldAll += readNum('gift_sent_count') + readNum('story_share_count') * 3;
+                if (!state.firstSeen) state.firstSeen = earliest || now;
+                if (draws > 0 || readNum('gift_sent_count') || readNum('story_share_count')) state.active = true;
+            }
+            if (!state.firstSeen) state.firstSeen = now;
+
+            giveOnce('welcome', 'на начало пути');
+
+            if (state.lastVisit && now - state.lastVisit >= 7 * 86400000) {
+                giveOnce('back_' + dayKey(), '— мы скучали');
+            }
+            const moon = moonEvent();
+            if (moon) giveOnce('moon_' + dayKey(), moon === 'new' ? 'в новолуние' : 'в полнолуние');
+            if (now - state.firstSeen >= 30 * 86400000 && collection.length) giveOnce('day30', 'за 30 дней с нами');
         }
-        if (!state.firstSeen) state.firstSeen = now;
-
-        giveOnce('welcome', 'на начало пути');
-
-        if (state.lastVisit && now - state.lastVisit >= 7 * 86400000) {
-            giveOnce('back_' + dayKey(), '— мы скучали');
-        }
-        const moon = moonEvent();
-        if (moon) giveOnce('moon_' + dayKey(), moon === 'new' ? 'в новолуние' : 'в полнолуние');
-        if (now - state.firstSeen >= 30 * 86400000 && collection.length) giveOnce('day30', 'за 30 дней с нами');
 
         state.lastVisit = now;
         ensureQuest(state.level);
         maybeAdvance();
-        saveState(true);
+        saveState(!didAlphaReset);
         renderChip();
         bindUi();
         setupHud();
@@ -1025,21 +1144,26 @@
         const pill = document.getElementById('mandalaCrownPill');
         const canvas = document.getElementById('mandalaCrownCanvas');
         const vip = isVip();
-        const pr = getProgress();
+        const lite = isLiteMode();
+        const pr = lite ? getLevelProgress(1) : getProgress();
         const waiting = pr.dropsP + pr.dropsG;
-        const canPaintNow = vip && !(pr.done || pr.complete || pr.soon) && waiting > 0;
+        const needsWelcomeGift = lite && !(state.flags && state.flags[ALPHA_WELCOME_FLAG]);
+        const canPaintNow = vip && (needsWelcomeGift || (!(pr.done || pr.complete || pr.soon) && waiting > 0));
         const filled = pr.paintedP + pr.paintedG;
 
         if (pill) {
             if (!vip) pill.textContent = 'Раскрасить';
+            else if (needsWelcomeGift) pill.textContent = 'Подарок ✨';
             else if (canPaintNow) pill.textContent = `Раскрасить · ${waiting}`;
-            else if (pr.done) pill.textContent = 'Моя мандала ✨';
+            else if (pr.done || (lite && pr.complete)) pill.textContent = 'Моя мандала ✨';
             else pill.textContent = 'Моя мандала';
         }
         if (btn) {
             btn.classList.toggle('has-drops', canPaintNow);
             if (!vip) {
                 btn.setAttribute('aria-label', 'Моя мандала. Раскраска скоро откроется');
+            } else if (needsWelcomeGift) {
+                btn.setAttribute('aria-label', 'Открыть мою мандалу и получить первый подарок от мастера Джамили');
             } else if (canPaintNow) {
                 btn.setAttribute('aria-label', `${waiting} ${talismanWord(waiting)}. Раскрасить мандалу`);
             } else {
@@ -1047,11 +1171,11 @@
             }
         }
         if (canvas && window.MandalaCanvas && window.MandalaCanvas.renderThumb) {
-            const targetLevel = vip ? (pr.art ? pr.level : thumbFallbackLevel(pr.level)) : 1;
+            const targetLevel = lite ? 1 : (vip ? (pr.art ? pr.level : thumbFallbackLevel(pr.level)) : 1);
             const art = artOf(targetLevel);
             if (art) {
                 const paint = vip ? paintMapOf(targetLevel) : {};
-                const effects = vip ? activeEffectsOf(targetLevel) : [];
+                const effects = (vip && !lite) ? activeEffectsOf(targetLevel) : [];
                 const key = art.key + ':' + (vip ? JSON.stringify(paint) + ':' + effects.join(',') : 'empty');
                 if (canvas._thumbKey !== key) {
                     canvas._thumbKey = key;
@@ -1138,7 +1262,11 @@
         const box = document.getElementById('mandalaArt');
         if (!box) return;
         maybeAdvance();
-        activeViewLevel = Math.max(1, Math.min(state.level, activeViewLevel || state.level));
+        if (isLiteMode()) {
+            activeViewLevel = 1;
+        } else {
+            activeViewLevel = Math.max(1, Math.min(state.level, activeViewLevel || state.level));
+        }
         const pr = getLevelProgress(activeViewLevel);
         if (!view || viewLevel !== pr.level) {
             stopPreview();
@@ -1154,7 +1282,7 @@
             syncToolsUi(pr);
             return;
         }
-        const effs = activeEffectsOf(pr.level);
+        const effs = isLiteMode() ? [] : activeEffectsOf(pr.level);
         if (!view || viewLevel !== pr.level) {
             if (view) view.destroy();
             viewLevel = pr.level;
@@ -1165,7 +1293,7 @@
                 paintOf,
                 canPaint: canPaintRegion,
                 onTap,
-                onLongPress: isVip() ? askReset : null,
+                onLongPress: isRealVip() ? askReset : null,
                 onZoomChange: updateZoomUi
             });
             view.ready.catch(() => {
@@ -1195,11 +1323,19 @@
         const leftG = pr.goldCap - pr.paintedG;
         const allDrops = pr.dropsP + pr.dropsG;
 
+        const lite = isLiteMode();
+
         if (cap) {
-            if (pr.isCurrent && curPr.done) cap.textContent = 'Все пять мандал раскрашены ✨';
+            if (!lite && pr.isCurrent && curPr.done) cap.textContent = 'Все пять мандал раскрашены ✨';
             else if (pr.soon) cap.textContent = `Мандала ${pr.level} из ${LEVEL_COUNT} готовится`;
             else if (pr.complete) cap.textContent = `«${pr.art.title}» раскрашена ✨`;
             else cap.textContent = `«${pr.art.title}» · раскрашено ${filled} из ${total}`;
+        }
+
+        const progFill = document.getElementById('mandalaProgressFill');
+        if (progFill) {
+            const pct = total > 0 ? Math.min(100, Math.round((filled / total) * 100)) : 0;
+            progFill.style.width = pct + '%';
         }
 
         const silverCountEl = document.getElementById('mandalaSilverCount');
@@ -1209,7 +1345,7 @@
 
         const convertBtn = document.getElementById('mandalaConvertBtn');
         if (convertBtn) {
-            convertBtn.hidden = !!pr.soon;
+            convertBtn.hidden = !!pr.soon || (lite && pr.complete);
             convertBtn.disabled = pr.dropsP < CONVERT_RATE;
         }
 
@@ -1237,7 +1373,7 @@
         const questFill = document.getElementById('mandalaQuestFill');
         const questDesc = document.getElementById('mandalaQuestDesc');
         if (questCard && curPr.quest) {
-            questCard.hidden = !!(curPr.done || curPr.soon || !pr.isCurrent);
+            questCard.hidden = !!(curPr.done || curPr.soon || !pr.isCurrent || (lite && pr.complete));
             questCard.classList.toggle('is-done', curPr.quest.done);
             if (questProgress) {
                 questProgress.textContent = curPr.quest.done
@@ -1249,13 +1385,20 @@
             }
             if (questDesc) {
                 if (curPr.quest.done) {
-                    questDesc.textContent = 'Задание этой мандалы выполнено! Новое откроется на следующей мандале.';
-                } else if (isPremium()) {
-                    questDesc.textContent = 'Подарите карту/мандалу подруге или выложите сторис: +3 🌙 за шаг и +6 🌙 за 5/5.';
+                    questDesc.textContent = 'Все 5 шагов этой мандалы собраны! Приглашайте подруг в «Круг света» за +2 ☀️.';
                 } else {
-                    questDesc.textContent = 'Подарите карту или мандалу подруге: +3 🌙 за шаг и +6 🌙 за 5/5.';
+                    const giftLeft = formatCooldownLeft((state.lastGiftAt || 0) + GIFT_COOLDOWN_MS);
+                    const statusText = giftLeft ? `след. награда через ${giftLeft}` : 'доступно сейчас';
+                    questDesc.textContent = isPremium()
+                        ? `Подарок подруге (раз в 24 ч) или сторис (раз в 48 ч): +1 🌙 · ${statusText}`
+                        : `За отправку подруге (раз в 24 ч): +1 🌙 · ${statusText}`;
                 }
             }
+        }
+
+        const refCountEl = document.getElementById('mandalaRefCount');
+        if (refCountEl) {
+            refCountEl.textContent = `${state.refCount || 0} / ${REF_CAP}`;
         }
 
         const storyBtn = document.getElementById('mandalaStoryBtn');
@@ -1266,7 +1409,25 @@
 
         if (sub) {
             const parts = [];
-            if (!pr.isCurrent && pr.art) {
+            if (lite) {
+                if (pr.complete) {
+                    parts.push('Альфа-тест 1-й мандалы пройден. Новые талисманы на паузе — скоро откроются все 5 мандал.');
+                } else {
+                    const canP = leftP > 0 ? Math.min(pr.dropsP, leftP) : 0;
+                    const canG = Math.min(pr.dropsG, leftG);
+                    if (canP + canG > 0) {
+                        parts.push('Нажмите на мерцающую область и выберите оттенок.');
+                    } else if (leftP > 0) {
+                        parts.push(`Практика приносит до 4 🌙 в день, подарок подруге — +1 🌙 (раз в 24 ч). Осталось ${leftP} ${plural(leftP, 'область', 'области', 'областей')}.`);
+                    }
+                    if (leftP === 0 && leftG > 0) {
+                        const gf = pr.art.goldForms || ['золотой лепесток', 'золотых лепестка', 'золотых лепестков'];
+                        parts.push(`Почти готово! Осталось ${leftG} ${plural(leftG, gf[0], gf[1], gf[2])}: превратите 3 🌙 → 1 ☀️.`);
+                    } else if (leftG > 0 && pr.dropsG === 0 && pr.dropsP >= CONVERT_RATE) {
+                        parts.push('Для золотых лепестков можно превратить 3 серебряных в 1 золотой.');
+                    }
+                }
+            } else if (!pr.isCurrent && pr.art) {
                 parts.push(pr.complete
                     ? 'Можно любоваться, добавлять эффекты за 3 ☀️ или перерисовать мандалу заново за 9 ☀️.'
                     : `Вы перерисовываете «${pr.art.title}». Осталось ${leftP + leftG} ${plural(leftP + leftG, 'область', 'области', 'областей')}.`);
@@ -1338,34 +1499,43 @@
             streakEl.textContent = `🕯 Ритм: ${s} ${plural(s, 'день', 'дня', 'дней')} подряд`;
         }
 
-        if (hint) hint.hidden = !pr.isCurrent || !!state.hintSeen;
+        if (hint) hint.hidden = lite || !pr.isCurrent || !!state.hintSeen;
 
-        // У раскрашенной мандалы — кнопка к посланию, следующей мандале и платной перерисовке
+        // У раскрашенной мандалы — кнопка к посланию, следующей мандале и платной перерисовке (в Lite — только сохранение)
         if (pr.complete) {
             const pal = paletteEl();
             if (pal && !selectedId) {
                 pal.hidden = false;
                 pal.innerHTML = '';
-                const b = document.createElement('button');
-                b.type = 'button';
-                b.className = 'mrich-finish-open';
-                b.textContent = '✨ Послание мандалы';
-                b.addEventListener('click', () => openFinish(pr.art));
-                pal.appendChild(b);
-                if (pr.isCurrent && !curPr.done && artOf(state.level + 1)) {
-                    const n = document.createElement('button');
-                    n.type = 'button';
-                    n.className = 'mrich-finish-open mrich-next-open';
-                    n.textContent = '✨ Открыть следующую мандалу';
-                    n.addEventListener('click', openNext);
-                    pal.appendChild(n);
+                if (lite) {
+                    const saveBtn = document.createElement('button');
+                    saveBtn.type = 'button';
+                    saveBtn.className = 'mrich-finish-open';
+                    saveBtn.textContent = 'Сохранить мандалу';
+                    saveBtn.addEventListener('click', () => openWallpaper(pr.art));
+                    pal.appendChild(saveBtn);
+                } else {
+                    const b = document.createElement('button');
+                    b.type = 'button';
+                    b.className = 'mrich-finish-open';
+                    b.textContent = '✨ Послание мандалы';
+                    b.addEventListener('click', () => openFinish(pr.art));
+                    pal.appendChild(b);
+                    if (pr.isCurrent && !curPr.done && artOf(state.level + 1)) {
+                        const n = document.createElement('button');
+                        n.type = 'button';
+                        n.className = 'mrich-finish-open mrich-next-open';
+                        n.textContent = '✨ Открыть следующую мандалу';
+                        n.addEventListener('click', openNext);
+                        pal.appendChild(n);
+                    }
+                    const rep = document.createElement('button');
+                    rep.type = 'button';
+                    rep.className = 'mrich-finish-open mrich-repaint-open';
+                    rep.textContent = `Перерисовать заново · ${REPAINT_COST} ☀️`;
+                    rep.addEventListener('click', () => openRepaintModal(pr.level));
+                    pal.appendChild(rep);
                 }
-                const rep = document.createElement('button');
-                rep.type = 'button';
-                rep.className = 'mrich-finish-open mrich-repaint-open';
-                rep.textContent = `Перерисовать заново · ${REPAINT_COST} ☀️`;
-                rep.addEventListener('click', () => openRepaintModal(pr.level));
-                pal.appendChild(rep);
             }
         }
     }
@@ -1413,9 +1583,15 @@
         if (pMap[region.id]) { showMessage('Эта область уже проявлена Вами 🌸'); return; }
         const isGold = region.layer === 'gold';
         if ((isGold ? pr.dropsG : pr.dropsP) <= 0) {
-            showMessage(isGold
-                ? 'Золотые лепестки проявляются золотыми талисманами: их можно получить превратив 3 серебряных в 1 золотой или в подарок от Джамили.'
-                : 'Серебряные талисманы дарит практика (до 4 за день) и задание «Поделиться светом».');
+            if (isLiteMode()) {
+                showMessage(isGold
+                    ? 'Золотые лепестки проявляются золотыми талисманами: пригласите подругу (+2 ☀️) или превратите 3 серебряных в 1 золотой.'
+                    : 'Серебряные талисманы дарит ежедневная практика (до 4 в день) и подарок подруге (+1 🌙 раз в 24 ч).');
+            } else {
+                showMessage(isGold
+                    ? 'Золотые лепестки проявляются золотыми талисманами: их можно получить превратив 3 серебряных в 1 золотой или в подарок от Джамили.'
+                    : 'Серебряные талисманы дарит практика (до 4 за день) и задание «Поделиться светом».');
+            }
             return;
         }
 
@@ -1474,6 +1650,12 @@
         selectedId = 0;
         selectedPt = null;
         sendEconomyEvent({ type: 'paint', mandalaKey: key, level: targetLevel, regionId: id, layer: paintedLayer, variant: v });
+        trackMandalaGoal('mandala_paint', {
+            mode: isLiteMode() ? 'lite' : 'vip',
+            mandala: key,
+            layer: paintedLayer,
+            painted_total: Object.keys(pMap).length
+        });
 
         view.reveal(id, v, pt, () => {
             const after = getLevelProgress(targetLevel);
@@ -1492,19 +1674,31 @@
                     view.setAlive(true);
                     syncToolsUi(after);
                 }
-                const finishFlag = 'finished_' + key;
-                const gotFinishGift = giveOnce(finishFlag, 'за раскрашенную мандалу');
-                if (after.isCurrent) {
-                    const nextArt = artOf(after.level + 1);
-                    if (nextArt) toast(`Открыта новая мандала: «${nextArt.title}» 🪷`);
+                trackMandalaGoal('mandala_complete', {
+                    mode: isLiteMode() ? 'lite' : 'vip',
+                    mandala: key
+                });
+                if (isLiteMode()) {
+                    saveState();
+                    renderChip();
+                    syncHud();
+                    if (activeViewLevel === targetLevel) renderTexts(getLevelProgress(targetLevel));
+                    setTimeout(() => openFinishLite(after.art), 2500);
+                } else {
+                    const finishFlag = 'finished_' + key;
+                    const gotFinishGift = giveOnce(finishFlag, 'за раскрашенную мандалу');
+                    if (after.isCurrent) {
+                        const nextArt = artOf(after.level + 1);
+                        if (nextArt) toast(`Открыта новая мандала: «${nextArt.title}» 🪷`);
+                    }
+                    saveState();
+                    renderChip();
+                    if (activeViewLevel === targetLevel) renderTexts(getLevelProgress(targetLevel));
+                    if (gotFinishGift) {
+                        sendEconomyEvent({ type: 'djamilia_gift', flag: finishFlag });
+                    }
+                    setTimeout(() => openFinish(after.art), 2700);
                 }
-                saveState();
-                renderChip();
-                if (activeViewLevel === targetLevel) renderTexts(getLevelProgress(targetLevel));
-                if (gotFinishGift) {
-                    sendEconomyEvent({ type: 'djamilia_gift', flag: finishFlag });
-                }
-                setTimeout(() => openFinish(after.art), 2700);
             }
         });
     }
@@ -1522,7 +1716,8 @@
         if (o) o.remove();
     }
 
-    function overlay(build) {
+    function overlay(build, opts) {
+        opts = opts || {};
         closeOverlay();
         const o = document.createElement('div');
         o.id = 'mrichOverlay';
@@ -1530,10 +1725,12 @@
         o.setAttribute('role', 'dialog');
         o.setAttribute('aria-modal', 'true');
         const card = document.createElement('div');
-        card.className = 'mrich-card';
+        card.className = 'mrich-card' + (opts.cardClass ? ' ' + opts.cardClass : '');
         build(card);
         o.appendChild(card);
-        o.addEventListener('click', e => { if (e.target === o) closeOverlay(); });
+        if (!opts.lockBackdrop) {
+            o.addEventListener('click', e => { if (e.target === o) closeOverlay(); });
+        }
         document.body.appendChild(o);
     }
 
@@ -1544,6 +1741,95 @@
         b.textContent = text;
         b.addEventListener('click', onClick);
         return b;
+    }
+
+    function openAlphaWelcome() {
+        if (!isLiteMode() || (state.flags && state.flags[ALPHA_WELCOME_FLAG])) return;
+        haptic('select');
+        overlay(card => {
+            const tag = document.createElement('span');
+            tag.className = 'mrich-alpha-tag';
+            tag.textContent = 'Альфа-тест';
+
+            const h = document.createElement('h3');
+            h.textContent = 'Ваша первая мандала';
+
+            const lead = document.createElement('p');
+            lead.className = 'mrich-welcome-lead';
+            lead.textContent = '«Лотос рассвета» открывается шаг за шагом - через вашу ежедневную практику и свет, которым вы делитесь.';
+
+            const giftBox = document.createElement('div');
+            giftBox.className = 'mrich-gift-box';
+            giftBox.innerHTML =
+                '<span class="mrich-gift-label">Первый подарок от мастера Джамили</span>' +
+                '<div class="mrich-gift-row">' +
+                    `<span class="mrich-gift-item">${talismanSvg(false, 22)}<span>+${ALPHA_WELCOME_SILVER}</span></span>` +
+                    `<span class="mrich-gift-item mrich-gift-item--gold">${talismanSvg(true, 22)}<span>+${ALPHA_WELCOME_GOLD}</span></span>` +
+                '</div>';
+
+            const steps = document.createElement('ul');
+            steps.className = 'mrich-steps';
+            [
+                'Нажмите на мерцающий лепесток и выберите оттенок, который отзывается.',
+                'Карта дня, аудио и видео дарят до 4 серебряных талисманов в день, а подарок подруге - +1 🌙 (раз в 24 ч).',
+                'За каждую новую подругу по вашей ссылке вы получите +2 золотых талисмана (и +1 ☀️ подруге), а 3 серебряных можно обменять на 1 золотой.'
+            ].forEach(txt => {
+                const li = document.createElement('li');
+                li.textContent = txt;
+                steps.appendChild(li);
+            });
+
+            const note = document.createElement('p');
+            note.className = 'mrich-alpha-note';
+            note.textContent = 'Сейчас идёт Альфа-тест 1-й мандалы. Перед запуском всех 5 мандал прогресс может обновиться.';
+
+            const claimBtn = button('Принять подарок и начать', 'mrich-btn', () => {
+                if (!state.flags) state.flags = {};
+                if (!state.flags[ALPHA_WELCOME_FLAG]) {
+                    state.flags[ALPHA_WELCOME_FLAG] = Date.now();
+                    state.practiceAll += ALPHA_WELCOME_SILVER;
+                    state.goldAll += ALPHA_WELCOME_GOLD;
+                    state.active = true;
+                    saveState();
+                    sendEconomyEvent({
+                        type: 'alpha_welcome',
+                        silver: ALPHA_WELCOME_SILVER,
+                        gold: ALPHA_WELCOME_GOLD
+                    });
+                    trackMandalaGoal('mandala_welcome_claim', {
+                        silver: ALPHA_WELCOME_SILVER,
+                        gold: ALPHA_WELCOME_GOLD
+                    });
+                }
+                haptic('success');
+                closeOverlay();
+                renderChip();
+                syncHud();
+                if (isPathOpen()) renderPath();
+                toast(`🎁 Подарок от мастера Джамили: +${ALPHA_WELCOME_SILVER} 🌙 и +${ALPHA_WELCOME_GOLD} ☀️`);
+            });
+
+            card.append(tag, h, lead, giftBox, steps, note, claimBtn);
+        }, { cardClass: 'mrich-card--welcome', lockBackdrop: true });
+    }
+
+    function openFinishLite(art) {
+        overlay(card => {
+            const tag = document.createElement('span');
+            tag.className = 'mrich-alpha-tag';
+            tag.textContent = 'Альфа-тест пройден';
+
+            const h = document.createElement('h3');
+            h.textContent = `«${art.title}» раскрылся`;
+
+            const p = document.createElement('p');
+            p.className = 'mrich-card-text';
+            p.textContent = 'Ваш первый лотос расцвёл ✨\n\nНовые талисманы сейчас на паузе - впереди вас ждёт полный путь из 5 мандал.';
+
+            card.append(tag, h, p,
+                button('Сохранить мандалу', 'mrich-btn', () => openWallpaper(art)),
+                button('Любоваться', 'mrich-btn mrich-btn--ghost', closeOverlay));
+        }, { cardClass: 'mrich-card--welcome' });
     }
 
     function openFinish(art) {
@@ -1668,7 +1954,7 @@
             const media = new URL(`${art.base}story-${majorityVariant()}.jpg`, window.location.href).toString();
             tg.shareToStory(media, {
                 text: `Моя мандала «${art.title}» 🪷 @Djamilia_Kha`,
-                widget_link: { url: BOT_LINK, name: 'Раскрасить свою 🪷' }
+                widget_link: { url: getRefLink('story'), name: 'Раскрасить свою 🪷' }
             });
             // Telegram не сообщает, опубликована ли история: награда — после возвращения из редактора (app.js, afterStoryReturn)
             if (typeof window.afterStoryReturn === 'function') window.afterStoryReturn(() => award('story', btn), storyTooFast);
@@ -2215,6 +2501,45 @@
             giftMandala(giftBtn);
         });
 
+        const refGiftBtn = document.getElementById('mandalaRefGiftBtn');
+        if (refGiftBtn) refGiftBtn.addEventListener('click', () => {
+            haptic('select');
+            const legacyGift = document.getElementById('pathGiftBtn');
+            if (legacyGift) legacyGift.click();
+        });
+
+        const refCopyBtn = document.getElementById('mandalaRefCopyBtn');
+        if (refCopyBtn) refCopyBtn.addEventListener('click', () => {
+            haptic('select');
+            const link = getRefLink('copy');
+            const onCopied = () => {
+                toast('Ссылка скопирована ✨ Отправьте её подруге');
+                trackMandalaGoal('ref_link_copy', { mode: isLiteMode() ? 'lite' : 'vip' });
+            };
+            if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+                navigator.clipboard.writeText(link).then(onCopied).catch(() => fallbackCopy(link, onCopied));
+            } else {
+                fallbackCopy(link, onCopied);
+            }
+        });
+
+        function fallbackCopy(text, cb) {
+            try {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.setAttribute('readonly', '');
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                ta.remove();
+                if (cb) cb();
+            } catch (_) {
+                toast('Не удалось скопировать ссылку');
+            }
+        }
+
         const storyBtn = document.getElementById('mandalaStoryBtn');
         if (storyBtn) {
             storyBtn.hidden = !isPremium();
@@ -2265,17 +2590,65 @@
     }
 
     // Запуск после app.js (его обработчик DOMContentLoaded зарегистрирован раньше): там объявлен window.isUserVIP.
-    // Медальон виден всем (html.mandala-visible), а экран мандал и талисманы открыты только VIP (html.mandala-vip).
-    function isVip() {
-        if (!VIP_ONLY) return true;
+    // VIP остаются в полном режиме; в LITE_ALPHA_MODE всем остальным открыт сокращённый Альфа-тест 1-й мандалы.
+    function isRealVip() {
         return typeof window.isUserVIP === 'function' && !!window.isUserVIP();
     }
 
+    function isLiteMode() {
+        return LITE_ALPHA_MODE && !isRealVip();
+    }
+
+    function canAccessMandala() {
+        return !VIP_ONLY || isRealVip() || LITE_ALPHA_MODE;
+    }
+
+    function isVip() {
+        return canAccessMandala();
+    }
+
+    function isLiteCompleted() {
+        if (!isLiteMode()) return false;
+        return !!getLevelProgress(1).complete;
+    }
+
+    function trackMandalaGoal(goal, params) {
+        try {
+            if (typeof window.trackGoal === 'function') window.trackGoal(goal, params);
+        } catch (_) {}
+    }
+
+    function onOpen() {
+        const lite = isLiteMode();
+        const pr = lite ? getLevelProgress(1) : getProgress();
+        trackMandalaGoal('mandala_open', {
+            mode: lite ? 'lite' : 'vip',
+            has_drops: (pr.dropsP + pr.dropsG) > 0,
+            painted_count: pr.paintedP + pr.paintedG,
+            complete: !!pr.complete,
+            gift_claimed: !!(state.flags && state.flags[ALPHA_WELCOME_FLAG])
+        });
+        if (lite && !(state.flags && state.flags[ALPHA_WELCOME_FLAG])) {
+            openAlphaWelcome();
+        }
+    }
+
     function start() {
-        const vip = isVip();
+        const enabled = canAccessMandala();
+        const lite = isLiteMode();
         document.documentElement.classList.add('mandala-visible');
-        if (vip) document.documentElement.classList.add('mandala-vip');
-        window.Mandala = { award, renderPath, renderChip, getProgress, storyTooFast, showDevNotice };
+        if (enabled) document.documentElement.classList.add('mandala-vip');
+        if (lite) document.documentElement.classList.add('mandala-lite');
+        window.Mandala = {
+            award,
+            renderPath,
+            renderChip,
+            getProgress,
+            storyTooFast,
+            showDevNotice,
+            onOpen,
+            isEnabled: canAccessMandala
+        };
         init();
     }
 

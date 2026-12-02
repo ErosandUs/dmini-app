@@ -18,7 +18,7 @@
     var VISIT_COUNT_KEY = 'dzam_visit_days_count';
     var VISIT_DAY_KEY = 'dzam_visit_last_day';
     var PROMPT_SHOWN_KEY = 'dzam_morning_prompt_shown';
-    var PROMPT_MIN_DAYS = 5;
+    var PROMPT_MIN_DAYS = 1;
 
     var REQUEST_TIMEOUT_MS = 15000;
     var STATUS_DELAY_MS = 1500;
@@ -206,12 +206,12 @@
         var cfg = getConfig();
         var tg = getTg();
         if (!tg || !cfg || !cfg.botUsername) return;
-        try { tg.openTelegramLink('https://t.me/' + cfg.botUsername); } catch (_) {}
+        try { tg.openTelegramLink('https://t.me/' + cfg.botUsername + '?start=go'); } catch (_) {}
     }
 
-    // Бот не смог написать человеку (он ни разу не нажимал «Старт» у бота)
+    // Бот не смог написать человеку (он открыл Mini App напрямую и ни разу не нажимал «Старт» у бота)
     function showCantWrite() {
-        var message = 'Чтобы получать напоминания, откройте бота и нажмите «Старт». Затем снова нажмите на колокольчик.';
+        var message = 'Чтобы получать утренние послания, откройте бота и нажмите «Старт». Затем можно включить колокольчик в приложении ✨';
         var tg = getTg();
         try {
             if (tg && typeof tg.showPopup === 'function' && (typeof tg.isVersionAtLeast !== 'function' || tg.isVersionAtLeast('6.2'))) {
@@ -379,4 +379,12 @@
         btn.addEventListener('click', onClick);
         setTimeout(refreshStatus, STATUS_DELAY_MS);
     });
+
+    function onFirstCardDrawn() {
+        setTimeout(function () {
+            if (canShowPrompt()) openPrompt();
+        }, 900);
+    }
+
+    window.Notifications = { onFirstCardDrawn: onFirstCardDrawn };
 })();

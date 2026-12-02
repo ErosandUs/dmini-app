@@ -8065,3 +8065,320 @@ html:not(.mandala-vip) #sacredProgressWidget:active {
 html:not(.mandala-vip) #sacredProgressWidget .sacred-widget-chevron {
     display: none;
 }
+
+/* ==========================================
+   02.12.2026: АЛЬФА-ТЕСТ 1-Й МАНДАЛЫ (html.mandala-lite)
+   Вне .mandala-lite (у VIP) всё остаётся в прежнем виде.
+   ========================================== */
+
+.mandala-progress-bar {
+    display: none;
+}
+
+.mandala-wallet-card {
+    display: contents;
+}
+
+/* Скрытие блоков 2-го уровня в сокращённом Альфа-режиме (квест и «Круг света» видны всем) */
+html.mandala-lite .mandala-tabs,
+html.mandala-lite #mandalaPaneShared,
+html.mandala-lite #mandalaHint,
+html.mandala-lite #mandalaPreviewBar,
+html.mandala-lite #mandalaLevels,
+html.mandala-lite #mandalaViewBanner,
+html.mandala-lite #mandalaEffectsBtn,
+html.mandala-lite #mandalaBuyBtn {
+    display: none !important;
+}
+
+html.mandala-lite .mandala-pane {
+    gap: 14px;
+}
+
+html.mandala-lite .mandala-caption {
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-size: 21px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: #4b2c70;
+    text-wrap: balance;
+    margin: 2px 0 0;
+    font-variant-numeric: tabular-nums;
+}
+
+html.mandala-lite .mandala-progress-bar {
+    display: block;
+    width: 100%;
+    max-width: 260px;
+    height: 4px;
+    margin: -6px auto 0;
+    border-radius: 999px;
+    background: rgba(168, 152, 196, 0.24);
+    overflow: hidden;
+}
+
+html.mandala-lite .mandala-progress-fill {
+    width: 0%;
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #c99a3c 0%, #e7be6a 65%, #f3d48e 100%);
+    transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html.mandala-lite .mandala-subcaption {
+    max-width: 340px;
+    margin: -4px auto 0;
+    font-size: 13.5px;
+    line-height: 1.48;
+    color: #65547a;
+}
+
+/* Единая ювелирная карточка баланса и обмена */
+html.mandala-lite .mandala-wallet-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 16px;
+    border-radius: 18px;
+    background: linear-gradient(165deg, rgba(255, 252, 248, 0.94) 0%, rgba(251, 244, 252, 0.88) 100%);
+    border: 1px solid rgba(206, 174, 114, 0.42);
+    box-shadow: 0 2px 6px rgba(126, 94, 158, 0.06), 0 10px 26px rgba(126, 94, 158, 0.09);
+}
+
+html.mandala-lite .mandala-legend {
+    gap: 10px;
+    width: 100%;
+    justify-content: center;
+}
+
+html.mandala-lite .mandala-talisman-pill {
+    padding: 7px 14px;
+    font-size: 13px;
+}
+
+html.mandala-lite .mandala-talisman-pill strong {
+    font-size: 16px;
+}
+
+html.mandala-lite .mandala-convert-btn {
+    width: 100%;
+    max-width: 260px;
+    padding: 9px 16px;
+}
+
+html.mandala-lite .mandala-meta {
+    margin-top: 2px;
+    padding: 0 4px;
+}
+
+/* Приветственное окно инструкции и первого подарка от мастера Джамили */
+.mrich-card--welcome {
+    padding: 24px 20px 18px;
+    gap: 12px;
+    box-shadow: 0 10px 30px rgba(60, 40, 90, 0.18), 0 0 54px rgba(233, 199, 124, 0.32);
+}
+
+.mrich-alpha-tag {
+    align-self: center;
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: rgba(160, 116, 46, 0.1);
+    border: 1px solid rgba(201, 160, 92, 0.35);
+    color: #8a5a12;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.mrich-card--welcome h3 {
+    font-size: 26px;
+    line-height: 1.18;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+}
+
+.mrich-welcome-lead {
+    margin: 0;
+    font-size: 14.5px;
+    line-height: 1.5;
+    color: #5a4770;
+}
+
+.mrich-gift-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 13px 14px;
+    border-radius: 16px;
+    background: linear-gradient(145deg, rgba(255, 250, 236, 0.96) 0%, rgba(252, 239, 214, 0.88) 100%);
+    border: 1px solid rgba(214, 164, 64, 0.56);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75), 0 4px 14px rgba(188, 138, 42, 0.14);
+}
+
+.mrich-gift-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: #8a5a12;
+}
+
+.mrich-gift-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+}
+
+.mrich-gift-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 19px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: #4b2c70;
+}
+
+.mrich-gift-item--gold {
+    color: #8a5a12;
+}
+
+.mrich-steps {
+    list-style: none;
+    margin: 2px 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    text-align: left;
+}
+
+.mrich-steps li {
+    position: relative;
+    padding-left: 18px;
+    font-size: 13.5px;
+    line-height: 1.45;
+    color: #5f4d75;
+}
+
+.mrich-steps li::before {
+    content: '';
+    position: absolute;
+    left: 2px;
+    top: 7px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #d8a648, #a87726);
+}
+
+.mrich-alpha-note {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.42;
+    color: #817096;
+}
+
+.mrich-btn {
+    transition: transform 0.15s ease, opacity 0.2s ease, box-shadow 0.2s ease;
+}
+
+.mrich-btn:active {
+    transform: scale(0.98);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html.mandala-lite .mandala-progress-fill,
+    .mrich-btn,
+    .mandala-ref-btn {
+        transition: none;
+    }
+}
+
+/* 02.12.2026: карточка реферального трека «Круг света · Ваши подруги» */
+.mandala-ref-card {
+    padding: 13px 14px;
+    border-radius: 16px;
+    background: linear-gradient(155deg, rgba(255, 250, 238, 0.94) 0%, rgba(252, 243, 248, 0.88) 100%);
+    border: 1px solid rgba(214, 168, 76, 0.48);
+    box-shadow: 0 2px 8px rgba(126, 94, 158, 0.06), 0 6px 18px rgba(188, 138, 42, 0.1);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.mandala-ref-card[hidden] {
+    display: none;
+}
+
+.mandala-ref-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.mandala-ref-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #4b2c70;
+}
+
+.mandala-ref-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 13px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: #8a5a12;
+    white-space: nowrap;
+}
+
+.mandala-ref-desc {
+    margin: 0;
+    font-size: 12.5px;
+    line-height: 1.42;
+    color: #65547a;
+}
+
+.mandala-ref-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 2px;
+}
+
+.mandala-ref-btn {
+    border-radius: 12px;
+    padding: 9px 10px;
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: center;
+    white-space: nowrap;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 0.15s ease, opacity 0.2s ease, background-color 0.2s ease;
+}
+
+.mandala-ref-btn:active {
+    transform: scale(0.97);
+}
+
+.mandala-ref-btn--primary {
+    border: 1px solid rgba(214, 160, 60, 0.72);
+    background: linear-gradient(135deg, #f5d896 0%, #e7bd6d 100%);
+    color: #3c2659;
+    box-shadow: 0 2px 8px rgba(188, 138, 42, 0.2);
+}
+
+.mandala-ref-btn--secondary {
+    border: 1px solid rgba(168, 152, 196, 0.6);
+    background: rgba(255, 255, 255, 0.85);
+    color: #4b2c70;
+}
