@@ -8382,3 +8382,60 @@ html.mandala-lite .mandala-meta {
     background: rgba(255, 255, 255, 0.85);
     color: #4b2c70;
 }
+
+/* 04.12.2026: заметное центральное уведомление о пришедших подругах («Круг света») */
+.mrich-ref-total {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.78);
+    border: 1px solid rgba(168, 152, 196, 0.42);
+    text-align: left;
+}
+
+.mrich-ref-total-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.mrich-ref-total-label {
+    font-size: 13px;
+    color: #5f4d75;
+}
+
+.mrich-ref-total-val {
+    font-size: 16px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: #4b2c70;
+}
+
+.mrich-ref-bar {
+    height: 7px;
+    border-radius: 999px;
+    background: rgba(168, 152, 196, 0.25);
+    overflow: hidden;
+}
+
+.mrich-ref-bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #e5b85c 0%, #c98f2e 100%);
+    transition: width 0.3s ease;
+}
+
+.mrich-ref-total-sub {
+    font-size: 12px;
+    color: #7c6b92;
+}
+
+.mrich-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 2px;
+}

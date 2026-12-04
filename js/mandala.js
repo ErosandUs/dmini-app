@@ -510,9 +510,7 @@
             if (newRefCount > prevNotified) {
                 const diff = newRefCount - prevNotified;
                 state.refNotifiedCount = newRefCount;
-                toast(diff === 1
-                    ? '✨ По вашей ссылке пришла подруга: +2 золотых талисмана ☀️'
-                    : `✨ По вашей ссылке пришли подруги (${diff}): +${diff * 2} ☀️`);
+                enqueueReferralBonusModal(diff, newRefCount);
                 trackMandalaGoal('ref_bonus_received', { count: diff, total: newRefCount });
             } else if (newRefCount < prevNotified) {
                 state.refNotifiedCount = newRefCount;
@@ -1474,7 +1472,7 @@
 
         const refCountEl = document.getElementById('mandalaRefCount');
         if (refCountEl) {
-            refCountEl.textContent = `${state.refCount || 0} / ${REF_CAP}`;
+            refCountEl.textContent = `Пришло: ${state.refCount || 0} из ${REF_CAP}`;
         }
 
         const storyBtn = document.getElementById('mandalaStoryBtn');
@@ -1787,9 +1785,103 @@
         return n.indexOf(Math.max(...n));
     }
 
+    let pendingRefNotice = null;
+
+    function pluralFriends(n) {
+        const mod100 = Math.abs(n) % 100;
+        const mod10 = mod100 % 10;
+        if (mod100 >= 11 && mod100 <= 14) return 'подруг';
+        if (mod10 === 1) return 'подруга';
+        if (mod10 >= 2 && mod10 <= 4) return 'подруги';
+        return 'подруг';
+    }
+
     function closeOverlay() {
         const o = document.getElementById('mrichOverlay');
         if (o) o.remove();
+    }
+
+    function dismissOverlay() {
+        closeOverlay();
+        if (pendingRefNotice) {
+            const next = pendingRefNotice;
+            pendingRefNotice = null;
+            setTimeout(() => openReferralBonusModal(next.diff, next.totalCount), 80);
+        }
+    }
+
+    function enqueueReferralBonusModal(diff, totalCount) {
+        if (document.getElementById('mrichOverlay')) {
+            if (pendingRefNotice) {
+                pendingRefNotice.diff += diff;
+                pendingRefNotice.totalCount = Math.max(pendingRefNotice.totalCount, totalCount);
+            } else {
+                pendingRefNotice = { diff, totalCount };
+            }
+            return;
+        }
+        openReferralBonusModal(diff, totalCount);
+    }
+
+    function openReferralBonusModal(diff, totalCount) {
+        if (!canAccessMandala()) return;
+        const gold = diff * 2;
+        const pct = Math.min(100, Math.round((totalCount / REF_CAP) * 100));
+        haptic('success');
+        overlay(card => {
+            const tag = document.createElement('span');
+            tag.className = 'mrich-alpha-tag';
+            tag.textContent = 'Круг света';
+
+            const h = document.createElement('h3');
+            h.textContent = diff === 1
+                ? 'По вашей ссылке пришла подруга'
+                : `По вашей ссылке пришли ${diff} ${pluralFriends(diff)}`;
+
+            const lead = document.createElement('p');
+            lead.className = 'mrich-welcome-lead';
+            lead.textContent = diff === 1
+                ? 'Она открыла свою первую карту — ваш круг света стал шире.'
+                : 'Они открыли свои первые карты — ваш круг света стал шире.';
+
+            const giftBox = document.createElement('div');
+            giftBox.className = 'mrich-gift-box';
+            giftBox.innerHTML =
+                '<span class="mrich-gift-label">Начислено на ваш баланс</span>' +
+                '<div class="mrich-gift-row">' +
+                    `<span class="mrich-gift-item mrich-gift-item--gold">${talismanSvg(true, 24)}<span>+${gold}</span></span>` +
+                '</div>';
+
+            const totalBox = document.createElement('div');
+            totalBox.className = 'mrich-ref-total';
+            totalBox.innerHTML =
+                '<div class="mrich-ref-total-head">' +
+                    '<span class="mrich-ref-total-label">Всего пришло от вас</span>' +
+                    `<strong class="mrich-ref-total-val">${totalCount} ${pluralFriends(totalCount)}</strong>` +
+                '</div>' +
+                '<div class="mrich-ref-bar" aria-hidden="true">' +
+                    `<div class="mrich-ref-bar-fill" style="width:${pct}%"></div>` +
+                '</div>' +
+                `<span class="mrich-ref-total-sub">Лимит награды: ${totalCount} из ${REF_CAP}</span>`;
+
+            const actions = document.createElement('div');
+            actions.className = 'mrich-actions';
+
+            if (!isPathOpen()) {
+                const openBtn = button('Открыть мандалу', 'mrich-btn', () => {
+                    closeOverlay();
+                    const crownBtn = document.getElementById('mandalaCrownBtn');
+                    if (crownBtn) crownBtn.click();
+                });
+                const laterBtn = button('Понятно', 'mrich-btn mrich-btn--secondary', dismissOverlay);
+                actions.append(openBtn, laterBtn);
+            } else {
+                const okBtn = button('Замечательно ✨', 'mrich-btn', dismissOverlay);
+                actions.append(okBtn);
+            }
+
+            card.append(tag, h, lead, giftBox, totalBox, actions);
+        }, { cardClass: 'mrich-card--ref' });
     }
 
     function overlay(build, opts) {
@@ -1805,7 +1897,7 @@
         build(card);
         o.appendChild(card);
         if (!opts.lockBackdrop) {
-            o.addEventListener('click', e => { if (e.target === o) closeOverlay(); });
+            o.addEventListener('click', e => { if (e.target === o) dismissOverlay(); });
         }
         document.body.appendChild(o);
     }
@@ -1878,7 +1970,7 @@
                     });
                 }
                 haptic('success');
-                closeOverlay();
+                dismissOverlay();
                 renderChip();
                 syncHud();
                 if (isPathOpen()) renderPath();
