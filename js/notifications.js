@@ -20,7 +20,7 @@
     var PROMPT_SHOWN_KEY = 'dzam_morning_prompt_shown';
     var PROMPT_MIN_DAYS = 1;
 
-    var REQUEST_TIMEOUT_MS = 15000;
+    var REQUEST_TIMEOUT_MS = 25000;
     var STATUS_DELAY_MS = 1500;
     var TOAST_MS = 3200;
     var LABEL_MS = 2600;
@@ -180,6 +180,13 @@
         }, TOAST_MS);
     }
 
+    function getNetworkErrorMessage(err) {
+        if (err && err.name === 'AbortError') {
+            return 'Сервер отвечает дольше обычного. Попробуйте ещё раз чуть позже';
+        }
+        return 'Нет связи. Попробуйте ещё раз чуть позже';
+    }
+
     function callServer(action) {
         var cfg = getConfig();
         var tg = getTg();
@@ -258,7 +265,7 @@
             })
             .catch(function (err) {
                 console.warn('Notifications request error:', err);
-                showToast('Нет связи. Попробуйте ещё раз чуть позже');
+                showToast(getNetworkErrorMessage(err));
             })
             .then(function () {
                 busy = false;
@@ -299,7 +306,7 @@
             })
             .catch(function (err) {
                 console.warn('Notifications prompt subscribe error:', err);
-                setPromptError('Нет связи. Попробуйте ещё раз чуть позже');
+                setPromptError(getNetworkErrorMessage(err));
             })
             .then(function () {
                 busy = false;
