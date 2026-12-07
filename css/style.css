@@ -8466,6 +8466,26 @@ html.mandala-lite .mandala-meta {
     display: none !important;
 }
 
+/* Пробуждённая карточка «Ваша карта дня»: стройнее кнопки и больше воздуха под заголовком */
+#cooldownDashboard .cd-today-awake {
+    margin-top: 8px;
+}
+
+#cooldownDashboard .cd-today-awake .cd-today-card-actions {
+    gap: 8px;
+}
+
+#cooldownDashboard .cd-today-awake .cd-btn {
+    min-height: 40px;
+    padding: 0 14px;
+    font-size: 0.86rem;
+    gap: 7px;
+}
+
+#cooldownDashboard .cd-today-awake .cd-today-inline-timer {
+    margin-top: 10px;
+}
+
 .cd-mandala-whisper {
     position: relative;
     width: 100%;

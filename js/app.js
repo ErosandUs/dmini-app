@@ -1166,13 +1166,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (cdOpenMandalaBtn) {
             cdOpenMandalaBtn.hidden = !showOnTodayCard;
             if (showOnTodayCard && cdOpenMandalaLabel) {
-                if (info.needsWelcomeGift) {
-                    cdOpenMandalaLabel.textContent = 'Открыть мандалу ✨';
-                } else if (info.waiting > 0) {
-                    cdOpenMandalaLabel.textContent = `Раскрасить мандалу · ${info.waiting}`;
-                } else {
-                    cdOpenMandalaLabel.textContent = 'Раскрасить мандалу';
-                }
+                cdOpenMandalaLabel.textContent = 'Раскрасить мандалу';
             }
         }
         if (cdReplayAudioBtn) {
