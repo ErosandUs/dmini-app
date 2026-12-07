@@ -1209,17 +1209,27 @@
         return 1;
     }
 
+    let whisperDismissedMem = false;
+
     function whisperStorageKey() {
-        const uid = tgUserId();
+        const uid = currentUserId();
         return uid ? `${WHISPER_KEY_PREFIX}_${uid}` : WHISPER_KEY_PREFIX;
     }
 
     function isWhisperDismissed() {
+        if (whisperDismissedMem) return true;
+        if (state && state.flags && state.flags[WHISPER_KEY_PREFIX]) return true;
         try { return localStorage.getItem(whisperStorageKey()) === '1'; } catch (_) { return false; }
     }
 
     function dismissWhisper() {
+        whisperDismissedMem = true;
+        if (state) {
+            if (!state.flags) state.flags = {};
+            state.flags[WHISPER_KEY_PREFIX] = true;
+        }
         try { localStorage.setItem(whisperStorageKey(), '1'); } catch (_) {}
+        try { saveState(true); } catch (_) {}
         const el = document.getElementById('mandalaWhisper');
         if (el) el.hidden = true;
     }
@@ -2909,6 +2919,7 @@
     }
 
     function onOpen() {
+        dismissWhisper();
         const lite = isLiteMode();
         if (lite && hasServer() && !serverSynced && initialSyncPromise) {
             Promise.race([initialSyncPromise, new Promise(r => setTimeout(r, 2500))]).then(() => finishOnOpen(lite));

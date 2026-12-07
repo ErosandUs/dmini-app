@@ -8488,18 +8488,20 @@ html.mandala-lite .mandala-meta {
 
 .cd-mandala-whisper {
     position: relative;
+    z-index: 4;
     width: 100%;
     box-sizing: border-box;
-    margin: -4px 0 2px;
-    padding: 13px 34px 13px 15px;
-    border-radius: 16px;
-    background: linear-gradient(155deg, rgba(255, 252, 245, 0.96) 0%, rgba(249, 241, 255, 0.94) 100%);
-    border: 1.2px solid rgba(206, 170, 98, 0.58);
-    box-shadow: 0 8px 22px rgba(96, 66, 134, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    margin: -2px 0 2px;
+    padding: 13px 34px 13px;
+    border-radius: 18px;
+    background: linear-gradient(155deg, rgba(255, 252, 246, 0.96) 0%, rgba(248, 240, 255, 0.94) 100%);
+    border: 1.2px solid rgba(206, 170, 98, 0.56);
+    box-shadow: 0 8px 22px rgba(96, 66, 134, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.92);
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
-    gap: 9px;
+    align-items: center;
+    text-align: center;
+    gap: 8px;
     animation: mandalaWhisperIn 0.22s ease-out;
 }
 
@@ -8509,23 +8511,24 @@ html.mandala-lite .mandala-meta {
     left: 50%;
     width: 11px;
     height: 11px;
-    background: rgba(255, 252, 245, 0.98);
-    border-top: 1.2px solid rgba(206, 170, 98, 0.58);
-    border-left: 1.2px solid rgba(206, 170, 98, 0.58);
+    background: rgba(255, 252, 246, 0.98);
+    border-top: 1.2px solid rgba(206, 170, 98, 0.56);
+    border-left: 1.2px solid rgba(206, 170, 98, 0.56);
     transform: translateX(-50%) rotate(45deg);
 }
 
 .cd-mandala-whisper-close {
     position: absolute;
-    top: 8px;
-    right: 8px;
-    width: 26px;
-    height: 26px;
+    top: 7px;
+    right: 7px;
+    z-index: 2;
+    width: 28px;
+    height: 28px;
     border: none;
     border-radius: 50%;
     background: transparent;
     color: #7c6794;
-    font-size: 18px;
+    font-size: 19px;
     line-height: 1;
     display: inline-flex;
     align-items: center;
@@ -8535,35 +8538,43 @@ html.mandala-lite .mandala-meta {
 }
 
 .cd-mandala-whisper-close:active {
-    background: rgba(124, 103, 148, 0.12);
+    background: rgba(124, 103, 148, 0.14);
 }
 
 .cd-mandala-whisper-text {
     margin: 0;
     font-family: 'Montserrat', sans-serif;
-    font-size: 12.5px;
+    font-size: 12px;
     line-height: 1.45;
-    color: #462b69;
-    text-align: left;
+    color: #533b72;
+    text-align: center;
+    text-wrap: balance;
 }
 
 .cd-mandala-whisper-cta {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
-    padding: 7px 14px;
+    justify-content: center;
+    gap: 6px;
+    padding: 7px 15px;
     border-radius: 999px;
-    border: 1.1px solid rgba(196, 146, 48, 0.92);
-    background: linear-gradient(135deg, #fff5d4 0%, #f7dc8e 58%, #f0c45e 100%);
+    border: 1.1px solid rgba(196, 146, 48, 0.9);
+    background: linear-gradient(135deg, #fff6d8 0%, #f7dc8e 58%, #f0c45e 100%);
     color: #5c3906;
     font-family: 'Montserrat', sans-serif;
     font-size: 12px;
     font-weight: 600;
-    line-height: 1.1;
+    line-height: 1.15;
     cursor: pointer;
     box-shadow: 0 3px 10px rgba(188, 138, 42, 0.24);
     transition: transform 0.14s ease, box-shadow 0.2s ease;
     -webkit-tap-highlight-color: transparent;
+}
+
+.cd-mandala-whisper-up {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
 }
 
 .cd-mandala-whisper-cta:active {
