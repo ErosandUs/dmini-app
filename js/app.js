@@ -365,6 +365,7 @@ document.addEventListener('DOMContentLoaded', () => {
             } catch (e) {}
             cdReplayAudioLabel.textContent = videoSeen ? 'Слушать практику' : 'Продолжить';
         }
+        syncMandalaEntryPoints();
     }
 
     // Единая функция показа дашборда «Пространство дня» в одном из двух состояний:
@@ -387,6 +388,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
         setHeaderTitle('Пространство дня');
         updateTodayCardOnDashboard();
+        if (window.Mandala && typeof window.Mandala.renderChip === 'function') {
+            window.Mandala.renderChip();
+        }
 
         // Кнопка VIP-сброса: только в пробуждённом состоянии
         const showVipReset = isAwake && isUserVIP();
@@ -1128,18 +1132,120 @@ document.addEventListener('DOMContentLoaded', () => {
             openPathScreen();
         });
     }
+    function isTodayVideoSeen() {
+        try {
+            const todayKey = (localStorage.getItem('lastDrawTime') || '0') + '_' + currentCardNumber;
+            return localStorage.getItem('finalVideoSeenKey') === todayKey;
+        } catch (e) {
+            return false;
+        }
+    }
+
+    function openMandalaFromEntry(source) {
+        const mandalaEnabled = isUserVIP() || !!(window.Mandala && typeof window.Mandala.isEnabled === 'function' && window.Mandala.isEnabled());
+        if (mandalaEnabled) {
+            if (window.Mandala && typeof window.Mandala.trackEntry === 'function') {
+                window.Mandala.trackEntry(source);
+            }
+            openPathScreen();
+        } else if (window.Mandala && typeof window.Mandala.showDevNotice === 'function') {
+            window.Mandala.showDevNotice();
+        } else {
+            showGiftToast('Раскраска мандалы сейчас в разработке ✨');
+        }
+    }
+
+    function syncMandalaEntryPoints(entryInfo) {
+        const info = entryInfo || (window.Mandala && typeof window.Mandala.getEntryInfo === 'function' ? window.Mandala.getEntryInfo() : null);
+        const canPaint = !!(info && info.enabled && info.canPaint);
+
+        // 1. Кнопка «Раскрасить мандалу» в пробуждённой карточке «Ваша карта дня» (после завершения практики)
+        const cdOpenMandalaBtn = document.getElementById('cdOpenMandalaBtn');
+        const cdOpenMandalaLabel = document.getElementById('cdOpenMandalaLabel');
+        const showOnTodayCard = canPaint && isTodayVideoSeen();
+        if (cdOpenMandalaBtn) {
+            cdOpenMandalaBtn.hidden = !showOnTodayCard;
+            if (showOnTodayCard && cdOpenMandalaLabel) {
+                if (info.needsWelcomeGift) {
+                    cdOpenMandalaLabel.textContent = 'Открыть мандалу ✨';
+                } else if (info.waiting > 0) {
+                    cdOpenMandalaLabel.textContent = `Раскрасить мандалу · ${info.waiting}`;
+                } else {
+                    cdOpenMandalaLabel.textContent = 'Раскрасить мандалу';
+                }
+            }
+        }
+        if (cdReplayAudioBtn) {
+            cdReplayAudioBtn.classList.toggle('cd-btn--primary', !showOnTodayCard);
+            cdReplayAudioBtn.classList.toggle('cd-btn--secondary', showOnTodayCard);
+        }
+
+        // 2. Прямой мостик в финале практики (#step3-video)
+        const finishToMandalaBtn = document.getElementById('finishToMandalaBtn');
+        const finishToMandalaLabel = document.getElementById('finishToMandalaLabel');
+        const finishToMandalaHint = document.getElementById('finishToMandalaHint');
+        const finishToMainBtnEl = document.getElementById('finishToMainBtn');
+        const secondaryWrap = document.getElementById('completionSecondaryActions');
+        if (finishToMandalaBtn) {
+            finishToMandalaBtn.hidden = !canPaint;
+            if (canPaint && finishToMandalaLabel) {
+                if (info.needsWelcomeGift) {
+                    finishToMandalaLabel.textContent = 'Забрать подарок и раскрасить';
+                } else if (info.waiting > 0) {
+                    finishToMandalaLabel.textContent = `Раскрасить мандалу · ${info.waiting}`;
+                } else {
+                    finishToMandalaLabel.textContent = 'Раскрасить мандалу';
+                }
+            }
+        }
+        if (finishToMandalaHint) {
+            finishToMandalaHint.hidden = !canPaint;
+            if (canPaint) {
+                finishToMandalaHint.textContent = info.needsWelcomeGift
+                    ? 'Внутри ждёт ваша первая мандала и подарок от Джамили'
+                    : 'Талисманы за практику уже ждут в вашей мандале';
+            }
+        }
+        if (finishToMainBtnEl) {
+            finishToMainBtnEl.classList.toggle('cd-btn--primary', !canPaint);
+            finishToMainBtnEl.classList.toggle('cd-btn--secondary', canPaint);
+        }
+        if (secondaryWrap) {
+            secondaryWrap.classList.toggle('has-mandala-cta', canPaint);
+        }
+    }
+    window.syncMandalaEntryPoints = syncMandalaEntryPoints;
+
     const mandalaCrownBtn = document.getElementById('mandalaCrownBtn');
     if (mandalaCrownBtn) {
         mandalaCrownBtn.addEventListener('click', () => {
             triggerSoftHaptic();
-            const mandalaEnabled = isUserVIP() || !!(window.Mandala && typeof window.Mandala.isEnabled === 'function' && window.Mandala.isEnabled());
-            if (mandalaEnabled) {
-                openPathScreen();
-            } else if (window.Mandala && typeof window.Mandala.showDevNotice === 'function') {
-                window.Mandala.showDevNotice();
-            } else {
-                showGiftToast('Раскраска мандалы сейчас в разработке ✨');
+            openMandalaFromEntry('crown');
+        });
+    }
+    const mandalaWhisperBtn = document.getElementById('mandalaWhisperBtn');
+    if (mandalaWhisperBtn) {
+        mandalaWhisperBtn.addEventListener('click', () => {
+            triggerSoftHaptic();
+            if (window.Mandala && typeof window.Mandala.dismissWhisper === 'function') {
+                window.Mandala.dismissWhisper();
             }
+            openMandalaFromEntry('whisper');
+        });
+    }
+    const cdOpenMandalaBtn = document.getElementById('cdOpenMandalaBtn');
+    if (cdOpenMandalaBtn) {
+        cdOpenMandalaBtn.addEventListener('click', () => {
+            triggerSoftHaptic();
+            openMandalaFromEntry('today_card');
+        });
+    }
+    const finishToMandalaBtn = document.getElementById('finishToMandalaBtn');
+    if (finishToMandalaBtn) {
+        finishToMandalaBtn.addEventListener('click', () => {
+            triggerSoftHaptic();
+            resetToStart();
+            openMandalaFromEntry('step3_video');
         });
     }
     renderGiftCounter();
@@ -2954,6 +3060,7 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             localStorage.setItem('finalVideoSeenKey', (localStorage.getItem('lastDrawTime') || '0') + '_' + currentCardNumber);
         } catch (e) {}
+        syncMandalaEntryPoints();
         window.scrollTo({ top: 0, behavior: 'auto' });
         
         // === ИСПОЛЬЗУЕМ ДАННЫЕ ИЗ appData.js ===

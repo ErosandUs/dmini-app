@@ -13,6 +13,7 @@
     const ALPHA_RESET_AT = Date.UTC(2026, 11, 2, 15, 0, 0); // 2026-12-02 15:00:00 UTC — единая точка сброса для не-VIP
     const ALPHA_RESET_FLAG = 'alpha_p1_v2';             // флаг одноразового альфа-сброса
     const ALPHA_WELCOME_FLAG = 'alpha_welcome_v1';      // флаг полученного подарка от мастера Джамили
+    const WHISPER_KEY_PREFIX = 'mandala_whisper_v1';    // локальный флаг разового «приветственного шёпота» под медальоном
     const ALPHA_WELCOME_SILVER = 6;                     // стартовый подарок: +6 серебряных талисманов
     const ALPHA_WELCOME_GOLD = 2;                       // стартовый подарок: +2 золотых талисмана
     const STATE_V = 3;                                  // 3 — живописные мандалы (области другие, раскраска с нуля)
@@ -1208,6 +1209,83 @@
         return 1;
     }
 
+    function whisperStorageKey() {
+        const uid = tgUserId();
+        return uid ? `${WHISPER_KEY_PREFIX}_${uid}` : WHISPER_KEY_PREFIX;
+    }
+
+    function isWhisperDismissed() {
+        try { return localStorage.getItem(whisperStorageKey()) === '1'; } catch (_) { return false; }
+    }
+
+    function dismissWhisper() {
+        try { localStorage.setItem(whisperStorageKey(), '1'); } catch (_) {}
+        const el = document.getElementById('mandalaWhisper');
+        if (el) el.hidden = true;
+    }
+
+    function getEntryInfo() {
+        const enabled = isVip();
+        const lite = isLiteMode();
+        const pr = lite ? getLevelProgress(1) : getProgress();
+        const silver = pr.dropsP || 0;
+        const gold = pr.dropsG || 0;
+        const waiting = silver + gold;
+        const needsWelcomeGift = lite && !(state.flags && state.flags[ALPHA_WELCOME_FLAG]);
+        const complete = !!(pr.done || (lite && pr.complete));
+        const canPaint = enabled && (needsWelcomeGift || (!(complete || pr.soon) && waiting > 0));
+        const painted = (pr.paintedP || 0) + (pr.paintedG || 0);
+        return { enabled, lite, canPaint, needsWelcomeGift, waiting, silver, gold, painted, complete };
+    }
+
+    function renderWhisper(info) {
+        const el = document.getElementById('mandalaWhisper');
+        if (!el) return;
+        const dash = document.getElementById('cooldownDashboard');
+        const dashAwake = !!(dash && !dash.classList.contains('is-sleeping'));
+        const show = !!(
+            info &&
+            info.enabled &&
+            info.painted === 0 &&
+            info.canPaint &&
+            !isWhisperDismissed() &&
+            !isPathOpen() &&
+            (dashAwake || info.waiting >= 2)
+        );
+        el.hidden = !show;
+        if (!show) return;
+
+        const txt = document.getElementById('mandalaWhisperText');
+        const btnLabel = document.getElementById('mandalaWhisperBtnLabel');
+        if (txt) {
+            if (info.needsWelcomeGift && info.waiting > 0) {
+                txt.textContent = `У вас уже ${info.waiting} ${talismanWord(info.waiting)} и подарок от Джамили — прикоснитесь к мандале, чтобы раскрасить первые лепестки`;
+            } else if (info.needsWelcomeGift) {
+                txt.textContent = 'Внутри ждёт ваша первая мандала и подарок от Джамили — прикоснитесь, чтобы раскрасить первые лепестки';
+            } else {
+                txt.textContent = `У вас накопилось ${info.waiting} ${talismanWord(info.waiting)} — прикоснитесь к мандале, чтобы раскрасить первые лепестки`;
+            }
+        }
+        if (btnLabel) {
+            btnLabel.textContent = info.needsWelcomeGift ? 'Забрать подарок и раскрасить' : 'Открыть мандалу';
+        }
+    }
+
+    function setCrownPill(pill, label, withArrow) {
+        if (!pill) return;
+        pill.textContent = '';
+        const textSpan = document.createElement('span');
+        textSpan.textContent = label;
+        pill.appendChild(textSpan);
+        if (withArrow) {
+            const arrow = document.createElement('span');
+            arrow.className = 'cd-mandala-pill-arrow';
+            arrow.setAttribute('aria-hidden', 'true');
+            arrow.textContent = '›';
+            pill.appendChild(arrow);
+        }
+    }
+
     function renderChip() {
         const chip = document.getElementById('giftCounterChip');
         if (chip) {
@@ -1217,20 +1295,21 @@
         const btn = document.getElementById('mandalaCrownBtn');
         const pill = document.getElementById('mandalaCrownPill');
         const canvas = document.getElementById('mandalaCrownCanvas');
-        const vip = isVip();
-        const lite = isLiteMode();
+        const info = getEntryInfo();
+        const vip = info.enabled;
+        const lite = info.lite;
         const pr = lite ? getLevelProgress(1) : getProgress();
-        const waiting = pr.dropsP + pr.dropsG;
-        const needsWelcomeGift = lite && !(state.flags && state.flags[ALPHA_WELCOME_FLAG]);
-        const canPaintNow = vip && (needsWelcomeGift || (!(pr.done || pr.complete || pr.soon) && waiting > 0));
-        const filled = pr.paintedP + pr.paintedG;
+        const waiting = info.waiting;
+        const needsWelcomeGift = info.needsWelcomeGift;
+        const canPaintNow = info.canPaint;
+        const filled = info.painted;
 
         if (pill) {
-            if (!vip) pill.textContent = 'Раскрасить';
-            else if (needsWelcomeGift) pill.textContent = 'Подарок ✨';
-            else if (canPaintNow) pill.textContent = `Раскрасить · ${waiting}`;
-            else if (pr.done || (lite && pr.complete)) pill.textContent = 'Моя мандала ✨';
-            else pill.textContent = 'Моя мандала';
+            if (!vip) setCrownPill(pill, 'Раскрасить', false);
+            else if (needsWelcomeGift) setCrownPill(pill, 'Раскрасить мандалу', true);
+            else if (canPaintNow) setCrownPill(pill, `Раскрасить · ${waiting}`, true);
+            else if (info.complete) setCrownPill(pill, 'Моя мандала ✨', true);
+            else setCrownPill(pill, 'Моя мандала', true);
         }
         if (btn) {
             btn.classList.toggle('has-drops', canPaintNow);
@@ -1244,6 +1323,10 @@
                 btn.setAttribute('aria-label', `Моя мандала: раскрашено ${filled} ${petalsWord(filled)}. Открыть «Твой путь»`);
             }
         }
+        renderWhisper(info);
+        try {
+            if (typeof window.syncMandalaEntryPoints === 'function') window.syncMandalaEntryPoints(info);
+        } catch (_) {}
         if (canvas && window.MandalaCanvas && window.MandalaCanvas.renderThumb) {
             const targetLevel = lite ? 1 : (vip ? (pr.art ? pr.level : thumbFallbackLevel(pr.level)) : 1);
             const art = artOf(targetLevel);
@@ -2603,6 +2686,14 @@
 
     // ---------- Кнопки экрана ----------
     function bindUi() {
+        const whisperClose = document.getElementById('mandalaWhisperClose');
+        if (whisperClose) {
+            whisperClose.addEventListener('click', () => {
+                haptic('light');
+                dismissWhisper();
+            });
+        }
+
         const tabs = document.querySelectorAll('.mandala-tab');
         tabs.forEach(tab => {
             tab.addEventListener('click', () => {
@@ -2791,7 +2882,19 @@
         } catch (_) {}
     }
 
+    function trackEntry(source) {
+        const info = getEntryInfo();
+        trackMandalaGoal('mandala_entry_click', {
+            source: String(source || 'unknown'),
+            mode: info.lite ? 'lite' : 'vip',
+            waiting: info.waiting,
+            painted: info.painted,
+            needs_gift: info.needsWelcomeGift
+        });
+    }
+
     function finishOnOpen(lite) {
+        dismissWhisper();
         const pr = lite ? getLevelProgress(1) : getProgress();
         trackMandalaGoal('mandala_open', {
             mode: lite ? 'lite' : 'vip',
@@ -2825,6 +2928,9 @@
             renderPath,
             renderChip,
             getProgress,
+            getEntryInfo,
+            dismissWhisper,
+            trackEntry,
             storyTooFast,
             showDevNotice,
             onOpen,
