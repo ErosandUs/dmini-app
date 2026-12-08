@@ -3528,7 +3528,7 @@ document.addEventListener('DOMContentLoaded', () => {
         return { dateKey, totalMinutes };
     }
 
-    // 2. Детерминированный целевой суточный лимит (240..295) от даты
+    // 2. Детерминированный целевой суточный лимит (276..339) от даты
     function getDailyTarget(dateKey) {
         let hash = 0;
         for (let i = 0; i < dateKey.length; i++) {
@@ -3536,7 +3536,7 @@ document.addEventListener('DOMContentLoaded', () => {
             hash |= 0;
         }
         const seed = Math.abs(hash);
-        return 240 + (seed % 56);
+        return 276 + (seed % 64);
     }
 
     // 3. Грамматически корректное склонение слова «женщина»
@@ -3557,15 +3557,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 4. Прогрессивная суточная шкала с кусочно-линейной интерполяцией
     function calculateFieldBaseCount(totalMinutes, target) {
-        const targetFactor = Math.min(Math.max((target - 240) / 55, 0), 1);
+        const targetFactor = Math.min(Math.max((target - 276) / 63, 0), 1);
 
         const schedule = [
-            { t: 0,    min: 38,  max: 47 },
-            { t: 240,  min: 48,  max: 58 },
-            { t: 420,  min: 62,  max: 75 },
-            { t: 690,  min: 162, max: 190 },
-            { t: 1080, min: 210, max: 235 },
-            { t: 1350, min: 232, max: 280 },
+            { t: 0,    min: 44,  max: 54 },
+            { t: 240,  min: 55,  max: 67 },
+            { t: 420,  min: 71,  max: 86 },
+            { t: 690,  min: 186, max: 219 },
+            { t: 1080, min: 242, max: 270 },
+            { t: 1350, min: 267, max: 322 },
             { t: 1440, min: target, max: target }
         ];
 
