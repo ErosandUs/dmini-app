@@ -757,6 +757,11 @@ document.addEventListener('DOMContentLoaded', () => {
         return ANIMATED_CARDS_DATA[cardId] || null;
     }
 
+    function getAnimatedStoryVideoPath(cardId) {
+        if (typeof ANIMATED_STORY_DATA === 'undefined' || !ANIMATED_STORY_DATA) return null;
+        return ANIMATED_STORY_DATA[cardId] || null;
+    }
+
     function stopCardResultVideo() {
         if (!cardResultVideo) return;
         try { cardResultVideo.pause(); } catch (e) {}
@@ -1467,9 +1472,11 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         try {
-            // Для сторис берём готовый кадр 9:16 (карта сверху, внизу место под плашку и подпись),
+            // Для сторис берём готовый кадр 9:16 (для анимированных карт — живое видео 9:16, с фолбэком на jpg),
             // иначе редактор Telegram сам растягивает карту 3:4 и плашка закрывает послание
-            const storyPath = String(imagePath).replace(/^images\/(\d+)\.jpeg$/, 'images/story/$1.jpg');
+            const storyCard = getCardNumberFromPath(imagePath);
+            const animatedStoryPath = (storyCard && !prefersReducedMotion()) ? getAnimatedStoryVideoPath(storyCard) : null;
+            const storyPath = animatedStoryPath || String(imagePath).replace(/^images\/(\d+)\.jpeg$/, 'images/story/$1.jpg');
             const absoluteMediaUrl = new URL(storyPath, window.location.href).toString();
             const params = {
                 text: "Получи своё послание от Вселенной! @Djamilia_Kha ✨", 
@@ -1478,7 +1485,6 @@ document.addEventListener('DOMContentLoaded', () => {
                     name: "Получить послание 💫" 
                 }
             };
-            const storyCard = getCardNumberFromPath(imagePath);
             webApp.shareToStory(absoluteMediaUrl, params);
             // 15.11.2026: награда — после возвращения из редактора (см. afterStoryReturn), а не в момент нажатия
             afterStoryReturn(

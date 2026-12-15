@@ -172,6 +172,13 @@ const ANIMATED_CARDS_DATA = {
     74: "video/cards/74.mp4?v=1"
 };
 
+// 4.2. Видео-версии анимированных карт для Telegram Stories (9:16, без query-параметров для совместимости с клиентами Telegram)
+const ANIMATED_STORY_DATA = {
+    72: "video/story/72.mp4",
+    73: "video/story/73.mp4",
+    74: "video/story/74.mp4"
+};
+
 
 // 5. Астрономический справочник и тексты для шага «Послание небес» (по Москве UTC+3)
 const CELESTIAL_CONFIG_DATA = {
