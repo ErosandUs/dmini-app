@@ -213,7 +213,7 @@ document.addEventListener('DOMContentLoaded', () => {
         return `${base}?startapp=r_${uid}${ch ? '_' + ch : ''}`;
     }
     window.buildReferralLink = buildReferralLink;
-    const TOTAL_CARDS = 71; 
+    const TOTAL_CARDS = 74; 
     const STORAGE_KEY = "mystic_collection"; // Ключ для локального хранилища коллекции
 
     // --- ЛОГИКА ГЛАВНЫХ ВКЛАДОК ---
@@ -248,6 +248,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const card = document.getElementById('mysticCard');
     const drawCardBtn = document.getElementById('drawCardBtn');
     const cardResultImg = document.getElementById('cardResult');
+    const cardResultVideo = document.getElementById('cardResultVideo');
     const openCelestialBtn = document.getElementById('openCelestialBtn');
     const openAudioFromCardBtn = document.getElementById('openAudioFromCardBtn');
     const backToCardBtn = document.getElementById('backToCardBtn');
@@ -751,14 +752,49 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    function getAnimatedCardVideoPath(cardId) {
+        if (typeof ANIMATED_CARDS_DATA === 'undefined' || !ANIMATED_CARDS_DATA) return null;
+        return ANIMATED_CARDS_DATA[cardId] || null;
+    }
+
+    function stopCardResultVideo() {
+        if (!cardResultVideo) return;
+        try { cardResultVideo.pause(); } catch (e) {}
+        cardResultVideo.style.display = 'none';
+        cardResultVideo.removeAttribute('src');
+        cardResultVideo.removeAttribute('poster');
+        try { cardResultVideo.load(); } catch (e) {}
+    }
+
+    function syncCollectionVideosPlayback() {
+        const colSec = document.getElementById('collection');
+        const colActive = Boolean(colSec && colSec.classList.contains('active'));
+        const canPlay = colActive && !document.hidden && !prefersReducedMotion();
+        const activeSlide = collectionSwiper && collectionSwiper.slides
+            ? collectionSwiper.slides[collectionSwiper.activeIndex]
+            : null;
+        document.querySelectorAll('#collectionWrapper video.collection-card-video').forEach(vid => {
+            const isCurrent = Boolean(activeSlide && activeSlide.contains(vid));
+            if (canPlay && isCurrent) {
+                vid.muted = true;
+                vid.playsInline = true;
+                vid.play().catch(() => {});
+            } else {
+                try { vid.pause(); } catch (e) {}
+            }
+        });
+    }
+
     function setNewCard() {
         const randomNum = Math.floor(Math.random() * TOTAL_CARDS) + 1;
         currentCardNumber = randomNum;
         currentCardPath = `images/${randomNum}.jpeg`; 
+        const animatedVideoPath = (!prefersReducedMotion()) ? getAnimatedCardVideoPath(randomNum) : null;
         if (cardResultImg) {
             let loadFailed = false;
             cardResultImg.onerror = () => {
                 loadFailed = true;
+                stopCardResultVideo();
                 window.isCardDrawing = false;
                 if (drawCardBtn) {
                     drawCardBtn.disabled = false;
@@ -774,6 +810,17 @@ document.addEventListener('DOMContentLoaded', () => {
             // Сначала ждём загрузку: при ошибке сработает onerror, и кулдаун не запустится
             const imageLoaded = new Promise(resolve => { cardResultImg.onload = resolve; });
             cardResultImg.src = currentCardPath;
+            if (animatedVideoPath && cardResultVideo) {
+                cardResultVideo.poster = currentCardPath;
+                cardResultVideo.src = animatedVideoPath;
+                cardResultVideo.muted = true;
+                cardResultVideo.loop = true;
+                cardResultVideo.playsInline = true;
+                cardResultVideo.style.display = 'block';
+                try { cardResultVideo.load(); } catch (e) {}
+            } else {
+                stopCardResultVideo();
+            }
             // Декодируем картинку до переворота, чтобы анимация не подвисала посередине.
             // decode() может не завершиться в WebView, поэтому ждём его не дольше 2 секунд
             const imageReady = imageLoaded.then(() => {
@@ -808,6 +855,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
 
                 flipRevealed.then(() => {
+                    if (animatedVideoPath && cardResultVideo && !document.hidden) {
+                        cardResultVideo.play().catch(() => {});
+                    }
                     window.isCardDrawing = false;
                     if (typeof syncFieldCounterVisibility === 'function') {
                         syncFieldCounterVisibility();
@@ -1536,16 +1586,21 @@ document.addEventListener('DOMContentLoaded', () => {
             }
 
             const imgPath = `images/${item.id}.jpeg`;
+            const animatedPath = (!prefersReducedMotion()) ? getAnimatedCardVideoPath(item.id) : null;
             
             let syncHtml = '';
             if (item.count > 1) {
                 syncHtml = `<div class="sync-msg">Эта карта возвращалась к вам ${item.count} раза</div>`;
             }
 
+            const mediaHtml = animatedPath
+                ? `<video src="${animatedPath}" poster="${imgPath}" class="collection-card-img collection-card-video" muted loop playsinline webkit-playsinline preload="metadata"></video>`
+                : `<img src="${imgPath}" class="collection-card-img" alt="Карта ${item.id}" loading="lazy">`;
+
             const slideHtml = `
                 <div class="swiper-slide">
                     <div class="collection-date">${dateStr}</div>
-                    <img src="${imgPath}" class="collection-card-img" alt="Карта ${item.id}" loading="lazy">
+                    ${mediaHtml}
                     ${syncHtml}
                     <button class="action-btn share-btn collection-share-btn" data-path="${imgPath}">Поделиться картой 💫</button>
                 </div>
@@ -1594,9 +1649,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 slideChange: function () {
                     triggerSelectionHaptic();
                     updateActiveMonthBtn(this.activeIndex, monthSlidesIndex);
+                    syncCollectionVideosPlayback();
                 }
             }
         });
+        syncCollectionVideosPlayback();
 
         document.querySelectorAll('.month-btn').forEach(btn => {
             btn.addEventListener('click', function() {
@@ -1657,6 +1714,8 @@ document.addEventListener('DOMContentLoaded', () => {
             finalVideoPlayer.pause();
             finalVideoPlayer.currentTime = 0;
         }
+        stopCardResultVideo();
+        syncCollectionVideosPlayback();
         
         if (replayFinalVideo) replayFinalVideo.style.display = 'none'; 
 
@@ -2486,6 +2545,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // --- ПЕРЕХОДЫ ПО РАЗДЕЛАМ И ШАГАМ ПРАКТИКИ ---
     function startAudioStep() {
+        stopCardResultVideo();
         triggerSoftHaptic();
         if (step1Card) step1Card.style.display = 'none';
         if (step1_5Celestial) step1_5Celestial.style.display = 'none';
@@ -3666,6 +3726,17 @@ document.addEventListener('DOMContentLoaded', () => {
     // Первичная инициализация счетчика Общего поля и запуск минутного таймера синхронизации
     updateDailyFieldCounter();
     setInterval(updateDailyFieldCounter, 60000);
+
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden) {
+            if (cardResultVideo) {
+                try { cardResultVideo.pause(); } catch (e) {}
+            }
+        } else if (isFlipped && cardResultVideo && cardResultVideo.getAttribute('src') && !prefersReducedMotion()) {
+            cardResultVideo.play().catch(() => {});
+        }
+        syncCollectionVideosPlayback();
+    });
 
     // Event popup logic is handled dynamically in eventPopup.js
 });
