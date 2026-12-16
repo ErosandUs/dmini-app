@@ -213,7 +213,7 @@ document.addEventListener('DOMContentLoaded', () => {
         return `${base}?startapp=r_${uid}${ch ? '_' + ch : ''}`;
     }
     window.buildReferralLink = buildReferralLink;
-    const TOTAL_CARDS = 74; 
+    const TOTAL_CARDS = 78; 
     const STORAGE_KEY = "mystic_collection"; // Ключ для локального хранилища коллекции
 
     // --- ЛОГИКА ГЛАВНЫХ ВКЛАДОК ---
