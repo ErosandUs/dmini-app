@@ -36,7 +36,7 @@
             k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
         })(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=110909428', 'ym');
 
-        ym(110909428, 'init', {ssr:true, webvisor:false, clickmap:true, ecommerce:"dataLayer", referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});
+        ym(110909428, 'init', {ssr:true, webvisor:false, clickmap:true, ecommerce:"dataLayer", referrer: document.referrer, url: location.origin + location.pathname + location.search, accurateTrackBounce:true, trackLinks:true});
     </script>
     <!-- /Yandex.Metrika counter -->
 
@@ -850,7 +850,7 @@
                     </svg>
 
                     <div class="video-avatar">
-                        <video id="avatarVideo" data-src="images/4246.mp4" loop muted playsinline></video>
+                        <video id="avatarVideo" data-src="images/4246.mp4" loop muted playsinline webkit-playsinline></video>
                     </div>
                 </div>
 
@@ -934,7 +934,7 @@
 
                         <!-- Telegram-кружочек -->
                         <div class="telegram-circle-video" id="finalVideoContainer">
-                            <video id="finalVideoPlayer" playsinline></video>
+                            <video id="finalVideoPlayer" playsinline webkit-playsinline></video>
                             <div class="play-overlay" id="replayFinalVideo" style="display: none;">
                                 <div class="play-icon"></div>
                             </div>
@@ -1426,7 +1426,7 @@
     <script src="js/appData.js?v=15" defer></script> 
     
     <script src="js/cardFlip.js?v=2" defer></script>
-    <script id="appScript" src="js/app.js?v=89" defer></script>
+    <script id="appScript" src="js/app.js?v=90" defer></script>
     <!-- 14.11.2026: живописные мандалы. js/mandalaArt.js (плоские SVG) больше не подключается, файл оставлен -->
     <script src="js/mandalaCanvas.js?v=13" defer></script>
     <script src="js/mandala-p1.js?v=1" defer></script>

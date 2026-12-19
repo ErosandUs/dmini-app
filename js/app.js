@@ -13,6 +13,39 @@ function trackGoal(goal, params) {
 }
 window.trackGoal = trackGoal;
 
+// Лёгкая диагностика сбоев/сценариев через параметры визитов Метрики (без ПДн)
+function trackDiag(key, value) {
+    try {
+        if (typeof ym === 'function') {
+            const payload = {};
+            payload[key] = value === undefined ? '1' : String(value);
+            ym(110909428, 'params', { diag: payload });
+        }
+    } catch (_) {}
+}
+window.trackDiag = trackDiag;
+
+function markNotBounce() {
+    try {
+        if (typeof ym === 'function') {
+            ym(110909428, 'notBounce');
+        }
+    } catch (_) {}
+}
+
+let jsDiagErrSent = false;
+window.addEventListener('error', (e) => {
+    if (jsDiagErrSent) return;
+    try {
+        const file = e && e.filename ? String(e.filename) : '';
+        if (!file || !file.startsWith(location.origin)) return;
+        const base = file.split('/').pop().split('?')[0].slice(0, 32);
+        const line = e.lineno || 0;
+        jsDiagErrSent = true;
+        trackDiag('js_err', `${base}:${line}`);
+    } catch (_) {}
+});
+
 document.addEventListener('DOMContentLoaded', () => {
 
     // Инициализация отображения и перехода в нативный полный экран (Bot API 8.0+)
@@ -736,6 +769,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!isFlipped && !window.isCardDrawing && !isCooldownActive()) {
             triggerMysticCardHaptic();
             window.isCardDrawing = true;
+            trackDiag('card_tap', '1');
             if (drawCardBtn) {
                 drawCardBtn.disabled = true;
                 fadeOutButton(drawCardBtn);
@@ -799,6 +833,7 @@ document.addEventListener('DOMContentLoaded', () => {
             let loadFailed = false;
             cardResultImg.onerror = () => {
                 loadFailed = true;
+                trackDiag('card_err', 'img');
                 stopCardResultVideo();
                 window.isCardDrawing = false;
                 if (drawCardBtn) {
@@ -853,6 +888,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (typeof ym !== 'undefined') {
                     ym(110909428, 'reachGoal', 'get_card');
                 }
+                markNotBounce();
                 if (window.Mandala) window.Mandala.award('card', card);
 
                 if (typeof window.updateEventTimer === 'function') {
@@ -1701,6 +1737,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const shareAudioBtn = document.getElementById('shareAudioBtn');
     const backToMainAfterAudioBtn = document.getElementById('backToMainAfterAudioBtn');
     let audioReplayMode = false; // true: аудио открыто повторно с главного экрана (без видеошага)
+    let audioAutoPlayPending = false;
+    let audioPlayingTracked = false;
+    let audioBgHideTracked = false;
     let autoResetTimeout;
 
     function resetToStart() {
@@ -1813,10 +1852,19 @@ document.addEventListener('DOMContentLoaded', () => {
 
         currentAudioName = selectedAudio.title;
         finalVideoGoalSent = false;
+        audioAutoPlayPending = true;
+        audioPlayingTracked = false;
+        audioBgHideTracked = false;
         if (audioTitle) audioTitle.innerText = `«${currentAudioName}»`;
         if (audioPlayer) {
             audioPlayer.src = `audio/${selectedAudio.id}.mp3`;
-            audioPlayer.play().catch(err => console.log("Audio play blocked:", err));
+            const playPromise = audioPlayer.play();
+            if (playPromise && typeof playPromise.catch === 'function') {
+                playPromise.catch(err => {
+                    console.log("Audio play blocked:", err);
+                    trackDiag('audio_blocked', (err && err.name) ? err.name : 'blocked');
+                });
+            }
         }
         if (avatarVideo) {
             if (!avatarVideo.src && avatarVideo.dataset.src) {
@@ -2553,6 +2601,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function startAudioStep() {
         stopCardResultVideo();
         triggerSoftHaptic();
+        trackDiag('audio_open', audioReplayMode ? 'replay' : 'first');
         if (step1Card) step1Card.style.display = 'none';
         if (step1_5Celestial) step1_5Celestial.style.display = 'none';
         if (typeof syncFieldCounterVisibility === 'function') {
@@ -3169,13 +3218,23 @@ document.addEventListener('DOMContentLoaded', () => {
 
         ['timeupdate', 'loadedmetadata', 'durationchange', 'emptied'].forEach(ev => audioPlayer.addEventListener(ev, sync));
         audioPlayer.addEventListener('play', () => setPlaying(true));
+        audioPlayer.addEventListener('playing', () => {
+            if (!audioPlayingTracked) {
+                audioPlayingTracked = true;
+                trackDiag('audio_playing', audioAutoPlayPending ? 'auto' : 'manual');
+            }
+        });
         audioPlayer.addEventListener('pause', () => setPlaying(false));
         audioPlayer.addEventListener('ended', () => setPlaying(false));
 
         playBtn.addEventListener('click', () => {
             triggerSoftHaptic();
             if (audioPlayer.paused) {
-                audioPlayer.play().catch(err => console.log('Audio play blocked:', err));
+                audioAutoPlayPending = false;
+                audioPlayer.play().catch(err => {
+                    console.log('Audio play blocked:', err);
+                    trackDiag('audio_manual_err', (err && err.name) ? err.name : 'blocked');
+                });
             } else {
                 audioPlayer.pause();
             }
@@ -3200,6 +3259,8 @@ document.addEventListener('DOMContentLoaded', () => {
             if (avatarVideo) avatarVideo.pause();
         });
         audioPlayer.addEventListener('error', () => {
+            const errCode = audioPlayer.error && audioPlayer.error.code ? `code_${audioPlayer.error.code}` : 'err';
+            trackDiag('audio_err', errCode);
             if (audioReplayMode) {
                 console.warn("Ошибка загрузки аудиопослания (повтор).");
                 return;
@@ -3735,6 +3796,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
     document.addEventListener('visibilitychange', () => {
         if (document.hidden) {
+            if (!audioBgHideTracked && step2Audio && step2Audio.style.display !== 'none' && audioPlayer && !audioPlayer.paused && !audioPlayer.ended) {
+                audioBgHideTracked = true;
+                const ct = Number(audioPlayer.currentTime) || 0;
+                trackDiag('audio_bg_hide', ct < 15 ? 'lt15' : 'ge15');
+            }
             if (cardResultVideo) {
                 try { cardResultVideo.pause(); } catch (e) {}
             }
