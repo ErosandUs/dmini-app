@@ -33,6 +33,7 @@
     var busy = false;
     var enabled = false;
     var visitDays = 0;
+    var requestSeq = 0;
     var toastTimer = null;
     var labelTimer = null;
     var row, btn, toast, label;
@@ -110,6 +111,11 @@
     }
 
     function canShowPrompt() {
+        var tg = getTg();
+        var cfg = getConfig();
+        if (!tg || !tg.initData || !cfg || !cfg.notifyScriptUrl) {
+            return false;
+        }
         if (!promptModal || enabled || busy || isPromptShown() || visitDays < PROMPT_MIN_DAYS) {
             return false;
         }
@@ -143,12 +149,14 @@
         markPromptShown();
         setPromptError('');
         promptModal.classList.add('active');
+        if (typeof window.syncTelegramBackButton === 'function') window.syncTelegramBackButton();
     }
 
     function closePrompt(force) {
         if (!promptModal) return;
         if (busy && !force) return;
         promptModal.classList.remove('active');
+        if (typeof window.syncTelegramBackButton === 'function') window.syncTelegramBackButton();
     }
 
     // Только цвет и подписи: значок остаётся компактным
@@ -184,12 +192,20 @@
         if (err && err.name === 'AbortError') {
             return 'Сервер отвечает дольше обычного. Попробуйте ещё раз чуть позже';
         }
+        if (err && err.name === 'HttpError') {
+            return 'Сервис напоминаний временно недоступен. Попробуйте ещё раз чуть позже';
+        }
         return 'Нет связи. Попробуйте ещё раз чуть позже';
     }
 
     function callServer(action) {
         var cfg = getConfig();
         var tg = getTg();
+        if (!cfg || !cfg.notifyScriptUrl || !tg || !tg.initData) {
+            var envErr = new Error('Notifications unavailable outside Telegram');
+            envErr.name = 'UnavailableError';
+            return Promise.reject(envErr);
+        }
         var controller = typeof AbortController === 'function' ? new AbortController() : null;
         var timer = controller ? setTimeout(function () { controller.abort(); }, REQUEST_TIMEOUT_MS) : null;
 
@@ -199,7 +215,18 @@
             body: JSON.stringify({ action: action, initData: tg.initData, tz: getTimeZone() }),
             signal: controller ? controller.signal : undefined
         })
-        .then(function (res) { return res.json(); })
+        .then(function (res) {
+            if (!res.ok) {
+                var httpErr = new Error('HTTP ' + res.status);
+                httpErr.name = 'HttpError';
+                throw httpErr;
+            }
+            return res.json().catch(function () {
+                var parseErr = new Error('Invalid JSON response');
+                parseErr.name = 'HttpError';
+                throw parseErr;
+            });
+        })
         .then(function (data) {
             if (timer) clearTimeout(timer);
             return data;
@@ -247,7 +274,8 @@
         } catch (_) {}
 
         busy = true;
-        btn.classList.add('is-busy');
+        requestSeq += 1;
+        if (btn) btn.classList.add('is-busy');
         var action = enabled ? 'unsubscribe' : 'subscribe';
 
         callServer(action)
@@ -282,7 +310,8 @@
         } catch (_) {}
 
         busy = true;
-        btn.classList.add('is-busy');
+        requestSeq += 1;
+        if (btn) btn.classList.add('is-busy');
         if (promptEnableBtn) {
             promptEnableBtn.classList.add('is-busy');
             promptEnableBtn.disabled = true;
@@ -310,7 +339,7 @@
             })
             .then(function () {
                 busy = false;
-                btn.classList.remove('is-busy');
+                if (btn) btn.classList.remove('is-busy');
                 if (promptEnableBtn) {
                     promptEnableBtn.classList.remove('is-busy');
                     promptEnableBtn.disabled = false;
@@ -322,9 +351,10 @@
     // Тихая синхронизация: узнаём реальный статус (на сервере) и обновляем часовой пояс
     function refreshStatus() {
         if (busy) return;
+        var mySeq = ++requestSeq;
         callServer('status')
             .then(function (data) {
-                if (busy) return;
+                if (busy || mySeq !== requestSeq) return;
                 if (data && data.status === 'success') {
                     render(data.subscribed);
                     writeCache(data.subscribed);

@@ -436,6 +436,10 @@ document.addEventListener('DOMContentLoaded', () => {
     // Управление модальным окном и нативной кнопкой BackButton Telegram
     function openModal() { 
         if (modal) modal.classList.add('active'); 
+        if (typeof window.syncTelegramBackButton === 'function') {
+            window.syncTelegramBackButton();
+            return;
+        }
         const tg = window.Telegram?.WebApp;
         if (tg?.BackButton) {
             try {
@@ -448,6 +452,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function closeModal() { 
         if (modal) modal.classList.remove('active'); 
+        if (typeof window.syncTelegramBackButton === 'function') {
+            window.syncTelegramBackButton();
+            return;
+        }
         const tg = window.Telegram?.WebApp;
         if (tg?.BackButton) {
             try {
@@ -456,6 +464,7 @@ document.addEventListener('DOMContentLoaded', () => {
             } catch (_) {}
         }
     }
+    window.closeEventPromoModal = closeModal;
 
     if (closeEventModal) closeEventModal.addEventListener('click', closeModal);
     if (dismissEventModalBtn) dismissEventModalBtn.addEventListener('click', closeModal);
@@ -589,18 +598,43 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (!EVENT_CONFIG.isPromoActive || (!isPromoClaimed && !savedShareTime)) {
         // Окно открывается само два раза: накануне и в день события (по московскому календарю).
-        // При первом касании новичка, за много дней до эфира, окно не появляется — анонс виден в плитке.
+        // Показываем строго в очередь: если уже открыт подарок на ёлку, другое модальное окно или идёт практика — ждём.
         const mskDayNumber = (ms) => Math.floor((ms + 3 * 60 * 60 * 1000) / 86400000);
         const daysLeft = mskDayNumber(eventDate) - mskDayNumber(nowMs);
         const eveKey = getEventKey('event_popup_eve');
         const dayKey = getEventKey('event_popup_day');
 
+        const isBusyForAutoPopup = () => {
+            if (window.isCardDrawing) return true;
+            if (document.querySelector('#holidayGreetingModal.is-open, #holidayGreetingModal.is-hanging, .modal.active, #mrichOverlay')) return true;
+            const sheet = document.getElementById('sacredBottomSheet');
+            if (sheet && !sheet.classList.contains('hidden')) return true;
+            const stage = document.getElementById('cardDrawStage');
+            if (stage && window.getComputedStyle(stage).display !== 'none') return true;
+            const step2El = document.getElementById('step2-audio');
+            if (step2El && window.getComputedStyle(step2El).display !== 'none') return true;
+            const step3El = document.getElementById('step3-video');
+            if (step3El && window.getComputedStyle(step3El).display !== 'none') return true;
+            return false;
+        };
+
+        const scheduleAutoPopup = (flagKey, delayMs) => {
+            const tryOpen = () => {
+                if (localStorage.getItem(flagKey)) return;
+                if (isBusyForAutoPopup()) {
+                    setTimeout(tryOpen, 1500);
+                    return;
+                }
+                localStorage.setItem(flagKey, 'true');
+                openModal();
+            };
+            setTimeout(tryOpen, delayMs);
+        };
+
         if (daysLeft === 1 && !localStorage.getItem(eveKey)) {
-            setTimeout(openModal, 2000);
-            localStorage.setItem(eveKey, 'true');
+            scheduleAutoPopup(eveKey, 2000);
         } else if (daysLeft === 0 && !localStorage.getItem(dayKey)) {
-            setTimeout(openModal, 2000);
-            localStorage.setItem(dayKey, 'true');
+            scheduleAutoPopup(dayKey, 2000);
         }
     }
 

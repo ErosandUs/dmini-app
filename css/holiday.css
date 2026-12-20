@@ -1,0 +1,544 @@
+/* =========================================================
+   Новогодне-рождественская атмосфера v2 (22.12.2026 — 14.01.2027)
+   Живописная еловая ветка + 3 стеклянных шара (WebP с прозрачностью),
+   резные снежинки, объёмные сугробы и мягкая гирлянда по периметру.
+   ========================================================= */
+
+:root {
+    --holiday-gold: #d9a94b;
+    --holiday-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* --- 1. Холст резных снежинок --- */
+.holiday-snow-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.92;
+    transition: opacity 280ms var(--holiday-ease-out);
+}
+
+.holiday-snow-canvas.is-hub {
+    z-index: 6;
+    opacity: 1;
+}
+
+.holiday-snow-canvas.is-paused {
+    opacity: 0;
+}
+
+/* --- 2. Пышная живописная еловая ветка в левом верхнем углу --- */
+.holiday-branch-wrap {
+    position: absolute;
+    top: calc(var(--app-header-padding-top, 56px) - 52px);
+    left: -18px;
+    width: 178px;
+    height: 130px;
+    z-index: 8;
+    pointer-events: none;
+    user-select: none;
+    -webkit-user-select: none;
+    transform-origin: 0% 0%;
+    animation: holidayBranchIn 560ms var(--holiday-ease-out) both;
+}
+
+@keyframes holidayBranchIn {
+    from { opacity: 0; transform: translate3d(-12px, -8px, 0) rotate(-2.5deg); }
+    to { opacity: 1; transform: translate3d(0, 0, 0) rotate(0deg); }
+}
+
+.holiday-branch-img {
+    position: relative;
+    z-index: 2;
+    display: block;
+    width: 100%;
+    height: auto;
+    pointer-events: none;
+    filter: drop-shadow(0 6px 12px rgba(58, 38, 80, 0.22));
+    -webkit-user-drag: none;
+}
+
+.holiday-ornament-btn {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    width: 44px;
+    min-height: 44px;
+    padding: 0;
+    margin: 0;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    pointer-events: auto;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    transform-origin: 50% 0%;
+    transition: transform 160ms var(--holiday-ease-out);
+    z-index: 3;
+}
+
+.holiday-ornament-btn:focus-visible {
+    outline: 2px solid var(--holiday-gold);
+    outline-offset: 2px;
+    border-radius: 12px;
+}
+
+/* Порядок открытия: 1-й Тепло зимы (слева), 2-й С Новым годом (справа), 3-й С Рождеством (центр, главный) */
+.holiday-ornament-btn--winter {
+    top: 46px;
+    left: 22px;
+    animation: holidaySwayA 5.6s ease-in-out infinite;
+}
+
+.holiday-ornament-btn--christmas {
+    top: 58px;
+    left: 62px;
+    z-index: 4;
+    animation: holidaySwayB 6.4s ease-in-out -1.8s infinite;
+}
+
+.holiday-ornament-btn--newyear {
+    top: 56px;
+    left: 102px;
+    animation: holidaySwayC 5.9s ease-in-out -3.1s infinite;
+}
+
+.holiday-ornament-btn.is-locked {
+    display: none;
+}
+
+.holiday-ornament-btn.is-measuring {
+    display: flex;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+/* Летящий шарик-открытка (от карточки к крючку на еловой ветке) */
+.holiday-flying-bauble {
+    position: fixed;
+    z-index: 10060;
+    pointer-events: none;
+    transform-origin: 50% 50%;
+    filter: drop-shadow(0 10px 20px rgba(62, 34, 96, 0.34));
+    will-change: transform, opacity;
+}
+
+.holiday-flying-bauble img {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+/* Мягкая вспышка золотых искр при посадке шарика на ветку */
+.holiday-land-sparks {
+    position: fixed;
+    width: 0;
+    height: 0;
+    z-index: 10061;
+    pointer-events: none;
+}
+
+.holiday-land-sparks span {
+    position: absolute;
+    left: -3px;
+    top: -3px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #f8d774;
+    animation: holidayLandSpark 680ms var(--holiday-ease-out) forwards;
+}
+
+@keyframes holidayLandSpark {
+    0% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+    100% { opacity: 0; transform: translate3d(var(--lx, 0px), var(--ly, -24px), 0) scale(0.15); }
+}
+
+.holiday-modal.is-hanging .holiday-modal-card {
+    transform: translate3d(0, -18px, 0) scale(0.28);
+    opacity: 0;
+    transition: transform 320ms var(--holiday-ease-out), opacity 260ms var(--holiday-ease-out);
+}
+
+.holiday-ornament-btn.is-appearing {
+    animation: holidayOrnamentReveal 820ms var(--holiday-ease-out) both;
+}
+
+@keyframes holidayOrnamentReveal {
+    0% { opacity: 0; transform: scale(0.4) translate3d(0, -10px, 0) rotate(-14deg); }
+    62% { opacity: 1; transform: scale(1.08) translate3d(0, 2px, 0) rotate(5deg); }
+    100% { opacity: 1; transform: scale(1) translate3d(0, 0, 0) rotate(0deg); }
+}
+
+.holiday-ornament-btn.is-tapped {
+    animation: holidaySwingTap 740ms var(--holiday-ease-out);
+}
+
+.holiday-ornament-btn:active .holiday-ornament-img {
+    transform: scale(0.92);
+}
+
+.holiday-ornament-string {
+    display: block;
+    width: 1.2px;
+    background: linear-gradient(180deg, rgba(196, 152, 62, 0.96) 0%, rgba(235, 198, 108, 0.88) 100%);
+    box-shadow: 0 0 2px rgba(255, 240, 190, 0.6);
+    pointer-events: none;
+}
+
+.holiday-ornament-btn--winter .holiday-ornament-string { height: 22px; }
+.holiday-ornament-btn--christmas .holiday-ornament-string { height: 14px; }
+.holiday-ornament-btn--newyear .holiday-ornament-string { height: 16px; }
+
+.holiday-ornament-img {
+    display: block;
+    width: 34px;
+    height: auto;
+    margin-top: -1px;
+    filter: drop-shadow(0 5px 8px rgba(56, 34, 82, 0.28));
+    transition: transform 140ms var(--holiday-ease-out);
+    pointer-events: none;
+    -webkit-user-drag: none;
+}
+
+.holiday-ornament-btn--christmas .holiday-ornament-img {
+    width: 38px;
+}
+
+.holiday-ornament-btn--newyear .holiday-ornament-img {
+    width: 33px;
+}
+
+.holiday-ornament-spark {
+    position: absolute;
+    bottom: 8px;
+    right: 6px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: radial-gradient(circle, #ffffff 0%, #ffe69a 45%, rgba(255, 230, 154, 0) 76%);
+    opacity: 0;
+    pointer-events: none;
+    animation: holidayBaubleTwinkle 4.4s ease-in-out infinite;
+}
+
+.holiday-ornament-btn--christmas .holiday-ornament-spark { animation-delay: -1.5s; }
+.holiday-ornament-btn--winter .holiday-ornament-spark { animation-delay: -2.9s; }
+
+@keyframes holidayBaubleTwinkle {
+    0%, 70%, 100% { opacity: 0; transform: scale(0.65); }
+    84% { opacity: 0.95; transform: scale(1.2); }
+}
+
+@keyframes holidaySwayA {
+    0%, 100% { transform: rotate(-2.4deg); }
+    50% { transform: rotate(2.1deg); }
+}
+
+@keyframes holidaySwayB {
+    0%, 100% { transform: rotate(1.7deg); }
+    50% { transform: rotate(-2.5deg); }
+}
+
+@keyframes holidaySwayC {
+    0%, 100% { transform: rotate(-2.0deg); }
+    50% { transform: rotate(2.2deg); }
+}
+
+@keyframes holidaySwingTap {
+    0% { transform: rotate(0deg); }
+    22% { transform: rotate(-9deg); }
+    48% { transform: rotate(6.5deg); }
+    72% { transform: rotate(-3deg); }
+    100% { transform: rotate(0deg); }
+}
+
+/* --- 3. Оверлей гирлянды по периметру + объёмных сугробов --- */
+.holiday-widget-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 5;
+    overflow: visible;
+}
+
+.holiday-widget-deco {
+    position: absolute;
+    pointer-events: none;
+    overflow: visible;
+}
+
+/* Замкнутая гирлянда вокруг виджета */
+.holiday-garland-svg {
+    position: absolute;
+    top: -8px;
+    left: -8px;
+    display: block;
+    overflow: visible;
+    pointer-events: none;
+}
+
+.holiday-bulb-group {
+    animation-name: holidayBulbPulse;
+    animation-timing-function: ease-in-out;
+    animation-iteration-count: infinite;
+}
+
+@keyframes holidayBulbPulse {
+    0%, 100% { opacity: 0.42; }
+    50% { opacity: 1; }
+}
+
+/* Объёмные пушистые сугробы вдоль верхнего края */
+.holiday-snowcap-svg {
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    top: -7px;
+    width: calc(100% - 20px);
+    height: 15px;
+    display: block;
+    overflow: visible;
+    transform-origin: 50% 100%;
+    transform: scaleY(0.16);
+    opacity: 0.45;
+    transition: transform 20s var(--holiday-ease-out), opacity 4.5s ease-out;
+    filter: drop-shadow(0 2px 3px rgba(126, 108, 162, 0.24));
+}
+
+.holiday-widget-layer.is-grown .holiday-snowcap-svg {
+    transform: scaleY(1);
+    opacity: 1;
+}
+
+/* --- 4. Стеклянная открытка-поздравление при нажатии на игрушку --- */
+.holiday-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 10050;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(34, 21, 52, 0.58);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 200ms var(--holiday-ease-out), visibility 200ms var(--holiday-ease-out);
+}
+
+.holiday-modal.is-open {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transition: opacity 280ms var(--holiday-ease-out), visibility 280ms var(--holiday-ease-out);
+}
+
+.holiday-modal-card {
+    position: relative;
+    width: 100%;
+    max-width: 356px;
+    padding: 26px 22px 20px;
+    border-radius: 22px;
+    background: linear-gradient(155deg, rgba(255, 252, 248, 0.98) 0%, rgba(246, 238, 254, 0.97) 58%, rgba(252, 244, 235, 0.98) 100%);
+    border: 1.4px solid rgba(217, 178, 94, 0.72);
+    box-shadow: 0 22px 48px rgba(42, 24, 68, 0.34), 0 4px 12px rgba(217, 178, 94, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+    color: #4b3860;
+    text-align: center;
+    transform: translate3d(0, 14px, 0) scale(0.96);
+    transition: transform 200ms var(--holiday-ease-out);
+    overflow: hidden;
+    box-sizing: border-box;
+}
+
+.holiday-modal.is-open .holiday-modal-card {
+    transform: translate3d(0, 0, 0) scale(1);
+    transition: transform 280ms var(--holiday-ease-out);
+}
+
+.holiday-modal-card::before {
+    content: '';
+    position: absolute;
+    inset: 5px;
+    border-radius: 17px;
+    border: 1px solid rgba(217, 178, 94, 0.34);
+    pointer-events: none;
+}
+
+.holiday-modal-close {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    border: 1px solid rgba(196, 172, 218, 0.45);
+    background: rgba(255, 255, 255, 0.78);
+    color: #6a5382;
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+    z-index: 2;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color 140ms ease, transform 140ms ease;
+}
+
+.holiday-modal-close:active {
+    transform: scale(0.92);
+    background: rgba(242, 232, 252, 0.95);
+}
+
+.holiday-modal-badge {
+    position: relative;
+    width: 64px;
+    height: 76px;
+    margin: -4px auto 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.holiday-modal-badge img {
+    width: 60px;
+    height: auto;
+    display: block;
+    filter: drop-shadow(0 8px 14px rgba(72, 42, 108, 0.28));
+}
+
+.holiday-modal-eyebrow {
+    font-family: 'Montserrat', sans-serif;
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    color: #a67c2c;
+    margin-bottom: 6px;
+}
+
+.holiday-modal-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.65rem;
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    color: #4a2d6b;
+    margin-bottom: 14px;
+}
+
+.holiday-modal-body {
+    font-family: 'Montserrat', sans-serif;
+    font-size: 0.87rem;
+    line-height: 1.56;
+    color: #54416a;
+    text-align: center;
+    margin-bottom: 18px;
+}
+
+.holiday-modal-body p {
+    margin: 0 0 9px;
+}
+
+.holiday-modal-body p:last-child {
+    margin-bottom: 0;
+}
+
+.holiday-modal-lead {
+    font-size: 1rem;
+    letter-spacing: 0.08em;
+}
+
+.holiday-modal-heading {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.08rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    color: #6b438c;
+}
+
+.holiday-modal-mantra {
+    font-weight: 600;
+    font-size: 0.8rem;
+    letter-spacing: 0.04em;
+    color: #8f6820;
+    margin-top: 12px !important;
+}
+
+.holiday-modal-sign {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-size: 1.08rem;
+    font-weight: 600;
+    color: #634680;
+    margin-top: 6px !important;
+}
+
+.holiday-modal-sparks {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    border-radius: 22px;
+}
+
+.holiday-spark-dot {
+    position: absolute;
+    top: 46px;
+    left: 50%;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #f6d57a;
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.4);
+}
+
+.holiday-modal.is-open .holiday-spark-dot {
+    animation: holidaySparkBurst 860ms var(--holiday-ease-out) forwards;
+}
+
+@keyframes holidaySparkBurst {
+    0% { opacity: 0.95; transform: translate3d(0, 0, 0) scale(1); }
+    100% { opacity: 0; transform: translate3d(var(--sx, 0px), var(--sy, -30px), 0) scale(0.2); }
+}
+
+@media (max-width: 350px) {
+    .holiday-branch-wrap {
+        width: 158px;
+        height: 116px;
+    }
+    .holiday-ornament-btn--winter { top: 40px; left: 16px; }
+    .holiday-ornament-btn--christmas { top: 50px; left: 52px; }
+    .holiday-ornament-btn--newyear { top: 48px; left: 88px; }
+}
+
+/* --- 5. Уважение к настройке «Уменьшение движения» --- */
+@media (prefers-reduced-motion: reduce) {
+    .holiday-branch-wrap,
+    .holiday-ornament-btn,
+    .holiday-ornament-spark,
+    .holiday-bulb-group,
+    .holiday-modal.is-open .holiday-spark-dot,
+    .holiday-land-sparks span {
+        animation: none !important;
+    }
+
+    .holiday-snowcap-svg {
+        transform: scaleY(1) !important;
+        opacity: 0.96 !important;
+        transition: none !important;
+    }
+
+    .holiday-snow-canvas {
+        display: none !important;
+    }
+
+    .holiday-bulb-group { opacity: 0.92 !important; }
+}

@@ -14,6 +14,7 @@
     const EASE_OUT = 'cubic-bezier(0, 0.55, 0.45, 1)';
 
     const fxByContainer = new WeakMap();
+    const flippingCards = new WeakSet();
     const random = (min, max) => min + Math.random() * (max - min);
     const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -142,26 +143,39 @@
     // зеркальную рубашку (backface-visibility перестаёт скрывать лицевую сторону).
     async function softReveal(card) {
         const target = card.parentElement || card;
-        const fadeOut = target.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: 'ease-in', fill: 'forwards' });
-        await fadeOut.finished;
+        try {
+            const fadeOut = target.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: 'ease-in', fill: 'forwards' });
+            await fadeOut.finished;
+            fadeOut.cancel();
+        } catch (_) {}
         card.style.transition = 'none';
         card.classList.add('flipped');
-        target.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' });
-        fadeOut.cancel();
+        void card.offsetWidth;
+        card.style.transition = '';
+        try {
+            target.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' });
+        } catch (_) {}
     }
 
     // Возвращает Promise, который выполняется, когда лицевая сторона раскрыта
     window.playCardFlip = function playCardFlip(card) {
+        if (!card) return Promise.resolve();
         const container = card.parentElement;
 
-        if (typeof card.animate !== 'function') {
+        if (flippingCards.has(card)) {
+            return wait(DURATION * REVEAL_AT);
+        }
+
+        if (typeof card.animate !== 'function' || !container) {
             card.classList.add('flipped');
             return wait(900);
         }
         if (window.matchMedia(REDUCE_QUERY).matches) {
-            return softReveal(card);
+            flippingCards.add(card);
+            return softReveal(card).finally(() => flippingCards.delete(card));
         }
 
+        flippingCards.add(card);
         const fx = fxByContainer.get(container) || buildFx(container);
 
         // Итоговое состояние ставим сразу, без CSS-перехода: сцену ведёт Web Animations API
@@ -180,6 +194,7 @@
             container.classList.remove('is-flipping');
             card.style.willChange = '';
             card.style.transition = '';
+            flippingCards.delete(card);
         });
 
         return wait(DURATION * REVEAL_AT);

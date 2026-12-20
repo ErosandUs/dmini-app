@@ -831,8 +831,13 @@ document.addEventListener('DOMContentLoaded', () => {
         const animatedVideoPath = (!prefersReducedMotion()) ? getAnimatedCardVideoPath(randomNum) : null;
         if (cardResultImg) {
             let loadFailed = false;
-            cardResultImg.onerror = () => {
+            // Сначала ждём загрузку: при ошибке сработает onerror, и кулдаун не запустится.
+            // Страховка 15 с: если картинка зависла без error, не запираем кнопку «Назад» навсегда.
+            let imageTimeoutId = null;
+            const handleCardLoadError = () => {
+                if (loadFailed) return;
                 loadFailed = true;
+                if (imageTimeoutId) clearTimeout(imageTimeoutId);
                 trackDiag('card_err', 'img');
                 stopCardResultVideo();
                 window.isCardDrawing = false;
@@ -844,11 +849,20 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (typeof syncFieldCounterVisibility === 'function') {
                     syncFieldCounterVisibility();
                 };
+                if (typeof window.syncTelegramBackButton === 'function') {
+                    window.syncTelegramBackButton();
+                }
                 alert("Не удалось загрузить карту. Пожалуйста, проверьте соединение с интернетом и попробуйте снова ✨");
             };
+            cardResultImg.onerror = handleCardLoadError;
 
-            // Сначала ждём загрузку: при ошибке сработает onerror, и кулдаун не запустится
-            const imageLoaded = new Promise(resolve => { cardResultImg.onload = resolve; });
+            const imageLoaded = new Promise(resolve => {
+                cardResultImg.onload = () => {
+                    if (imageTimeoutId) clearTimeout(imageTimeoutId);
+                    resolve();
+                };
+            });
+            imageTimeoutId = setTimeout(handleCardLoadError, 15000);
             cardResultImg.src = currentCardPath;
             if (animatedVideoPath && cardResultVideo) {
                 cardResultVideo.poster = currentCardPath;
@@ -895,7 +909,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     window.updateEventTimer();
                 }
 
-                flipRevealed.then(() => {
+                const onFlipSettled = () => {
                     if (animatedVideoPath && cardResultVideo && !document.hidden) {
                         cardResultVideo.play().catch(() => {});
                     }
@@ -908,6 +922,13 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (typeof window.updateEventTimer === 'function') {
                         window.updateEventTimer();
                     }
+                    if (typeof window.syncTelegramBackButton === 'function') {
+                        window.syncTelegramBackButton();
+                    }
+                };
+                flipRevealed.then(onFlipSettled).catch(() => {
+                    card.classList.add('flipped');
+                    onFlipSettled();
                 });
             });
         }
@@ -1632,7 +1653,7 @@ document.addEventListener('DOMContentLoaded', () => {
             
             let syncHtml = '';
             if (item.count > 1) {
-                syncHtml = `<div class="sync-msg">Эта карта возвращалась к вам ${item.count} раза</div>`;
+                syncHtml = `<div class="sync-msg">Эта карта возвращалась к вам ${item.count} ${getTimesDeclension(item.count)}</div>`;
             }
 
             const mediaHtml = animatedPath
@@ -2121,7 +2142,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     let dText = '';
                     if (diffDays === 0) dText = 'сегодня';
                     else if (diffDays === 1) dText = 'завтра';
-                    else if (diffDays < 0) dText = 'прошло 2 дня назад';
+                    else if (diffDays === -1) dText = 'прошло вчера';
+                    else if (diffDays < -1) dText = `прошло ${Math.abs(diffDays)} ${getDaysDeclension(Math.abs(diffDays))} назад`;
                     else dText = `через ${diffDays} ${getDaysDeclension(diffDays)}`;
                     slides.push({
                         id: 'eclipse',
@@ -2361,14 +2383,9 @@ document.addEventListener('DOMContentLoaded', () => {
         if (moonSignEl) moonSignEl.innerText = `Луна в ${moonSign}`;
         if (shadowPathEl) shadowPathEl.setAttribute('d', shadowD);
 
-        // Синхронизация Луны-венца и виджета «Энергии Вселенной» на экране «Пространство дня»
-        const dashShadowEl = document.getElementById('dashboardMoonShadowPath');
+        // Синхронизация виджета «Энергии Вселенной» на экране «Пространство дня»
         const cdMoonPhaseName = document.getElementById('cdMoonPhaseName');
         const cdMoonMetaText = document.getElementById('cdMoonMetaText');
-        if (dashShadowEl) {
-            // Реальная астрономическая фаза текущего дня
-            dashShadowEl.setAttribute('d', shadowD);
-        }
         if (cdMoonPhaseName) cdMoonPhaseName.innerText = phaseName;
         if (cdMoonMetaText) cdMoonMetaText.innerText = 'Гид дня';
 
@@ -2782,7 +2799,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function saveCachedGasHoroscope(dateKey, items) {
         try {
-            localStorage.setItem(GAS_HOROSCOPE_CACHE_PREFIX + dateKey, JSON.stringify(items));
+            const keepKey = GAS_HOROSCOPE_CACHE_PREFIX + dateKey;
+            const staleKeys = [];
+            for (let i = 0; i < localStorage.length; i++) {
+                const k = localStorage.key(i);
+                if (k && k.startsWith(GAS_HOROSCOPE_CACHE_PREFIX) && k !== keepKey) {
+                    staleKeys.push(k);
+                }
+            }
+            staleKeys.forEach(k => localStorage.removeItem(k));
+            localStorage.setItem(keepKey, JSON.stringify(items));
         } catch (_) {}
     }
 
@@ -3265,7 +3291,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 console.warn("Ошибка загрузки аудиопослания (повтор).");
                 return;
             }
-            console.warn("Ошибка загрузки аудиопослания, переход к завершающему шагу.");            transitionToStep3();
+            console.warn("Ошибка загрузки аудиопослания, переход к завершающему шагу.");
+            showGiftToast('Аудио временно недоступно — открываем видеопослание ✨');
+            transitionToStep3();
         });
     }
 
@@ -3434,6 +3462,14 @@ document.addEventListener('DOMContentLoaded', () => {
         if (rem > 1 && rem < 5) return 'дня';
         if (rem === 1) return 'день';
         return 'дней';
+    }
+
+    function getTimesDeclension(n) {
+        const abs = Math.abs(n) % 100;
+        const rem = abs % 10;
+        if (abs >= 11 && abs <= 14) return 'раз';
+        if (rem >= 2 && rem <= 4) return 'раза';
+        return 'раз';
     }
 
     function calculateSacredProgress() {
@@ -3809,6 +3845,119 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         syncCollectionVideosPlayback();
     });
+
+    // --- СИСТЕМНАЯ КНОПКА «НАЗАД» / СВАЙП НА ANDROID (Telegram BackButton) ---
+    function isAnyScreenAwayFromHome() {
+        const dailySec = document.getElementById('daily');
+        if (!dailySec || !dailySec.classList.contains('active')) return true;
+        if (step1_5Celestial && step1_5Celestial.style.display !== 'none' && step1_5Celestial.style.display !== '') return true;
+        if (step2Audio && step2Audio.style.display !== 'none' && step2Audio.style.display !== '') return true;
+        if (step3Video && step3Video.style.display !== 'none' && step3Video.style.display !== '') return true;
+        if (cardDrawStage && cardDrawStage.style.display === 'flex') return true;
+        return false;
+    }
+
+    function hasOpenOverlayOrModal() {
+        if (document.querySelector('#holidayGreetingModal.is-open, #holidayGreetingModal.is-hanging')) return true;
+        if (document.getElementById('mrichOverlay')) return true;
+        if (document.querySelector('.modal.active, .event-modal-overlay.active')) return true;
+        if (sacredBottomSheet && !sacredBottomSheet.classList.contains('hidden')) return true;
+        return false;
+    }
+
+    function handleTelegramBack() {
+        // 1. Сначала закрываем верхнее модальное окно / оверлей
+        const holidayModal = document.getElementById('holidayGreetingModal');
+        if (holidayModal && (holidayModal.classList.contains('is-open') || holidayModal.classList.contains('is-hanging'))) {
+            const closeBtn = holidayModal.querySelector('.holiday-modal-close, [aria-label="Закрыть"]');
+            if (closeBtn) closeBtn.click();
+            else document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+            setTimeout(syncTelegramBackButton, 50);
+            return;
+        }
+        const mrich = document.getElementById('mrichOverlay');
+        if (mrich) {
+            mrich.click();
+            if (document.getElementById('mrichOverlay')) {
+                const closeBtn = mrich.querySelector('.mrich-btn--ghost, .mrich-btn--secondary');
+                if (closeBtn) closeBtn.click();
+            }
+            setTimeout(syncTelegramBackButton, 50);
+            return;
+        }
+        const eventModal = document.getElementById('eventPromoModal');
+        if (eventModal && eventModal.classList.contains('active')) {
+            if (typeof window.closeEventPromoModal === 'function') window.closeEventPromoModal();
+            else eventModal.classList.remove('active');
+            syncTelegramBackButton();
+            return;
+        }
+        const notifyModal = document.getElementById('notifyPromptModal');
+        if (notifyModal && notifyModal.classList.contains('active')) {
+            const closeNotify = document.getElementById('closeNotifyPromptModal');
+            if (closeNotify) closeNotify.click();
+            setTimeout(syncTelegramBackButton, 50);
+            return;
+        }
+        if (zodiacSelectModal && zodiacSelectModal.classList.contains('active')) {
+            closeZodiacSelectModal();
+            syncTelegramBackButton();
+            return;
+        }
+        if (shareOptionsModal && shareOptionsModal.classList.contains('active')) {
+            shareOptionsModal.classList.remove('active');
+            syncTelegramBackButton();
+            return;
+        }
+        if (videoModal && videoModal.classList.contains('active')) {
+            videoModal.classList.remove('active');
+            if (modalVideoWrap) modalVideoWrap.innerHTML = '';
+            syncTelegramBackButton();
+            return;
+        }
+        if (sacredBottomSheet && !sacredBottomSheet.classList.contains('hidden')) {
+            closeSacredBottomSheet();
+            syncTelegramBackButton();
+            return;
+        }
+        // 2. Если модалок нет — возвращаемся с подэкрана на главный экран
+        if (isAnyScreenAwayFromHome()) {
+            if (window.isCardDrawing || isTransitioningToRitual) return;
+            triggerSoftHaptic();
+            resetToStart();
+            syncTelegramBackButton();
+        }
+    }
+
+    let backButtonBound = false;
+    function syncTelegramBackButton() {
+        const tg = window.Telegram && window.Telegram.WebApp;
+        if (!tg || !tg.BackButton) return;
+        try {
+            if (!backButtonBound) {
+                tg.BackButton.onClick(handleTelegramBack);
+                backButtonBound = true;
+            }
+            const shouldShow = hasOpenOverlayOrModal() || isAnyScreenAwayFromHome();
+            if (shouldShow) tg.BackButton.show();
+            else tg.BackButton.hide();
+        } catch (_) {}
+    }
+    window.syncTelegramBackButton = syncTelegramBackButton;
+
+    if ('MutationObserver' in window) {
+        let bbRaf = 0;
+        const scheduleBb = () => {
+            if (bbRaf) return;
+            bbRaf = requestAnimationFrame(() => { bbRaf = 0; syncTelegramBackButton(); });
+        };
+        const bbObserver = new MutationObserver(scheduleBb);
+        ['daily', 'collection', 'video', 'path', 'step1_5-celestial', 'step2-audio', 'step3-video', 'cardDrawStage', 'shareOptionsModal', 'videoModal', 'zodiacSelectModal', 'notifyPromptModal', 'sacredBottomSheet'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) bbObserver.observe(el, { attributes: true, attributeFilter: ['class', 'style'] });
+        });
+    }
+    syncTelegramBackButton();
 
     // Event popup logic is handled dynamically in eventPopup.js
 });

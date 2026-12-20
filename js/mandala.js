@@ -1034,7 +1034,12 @@
             hudPending = requestAnimationFrame(() => { hudPending = 0; syncHud(); });
         };
         if (daily && 'MutationObserver' in window) {
-            new MutationObserver(schedule).observe(daily, { attributes: true, subtree: true, attributeFilter: ['style', 'class'] });
+            const mo = new MutationObserver(schedule);
+            mo.observe(daily, { attributes: true, attributeFilter: ['style', 'class'] });
+            ['step1-card', 'cardDrawStage', 'cooldownDashboard', 'step2-audio', 'step3-video'].forEach(id => {
+                const target = document.getElementById(id);
+                if (target) mo.observe(target, { attributes: true, attributeFilter: ['style', 'class'] });
+            });
         }
         syncHud();
     }
@@ -1616,7 +1621,7 @@
                     if (pr.dropsG > 0) have.push(`${pr.dropsG} ${goldWord(pr.dropsG)}`);
                     parts.push(`У Вас ${have.join(' и ')}. Нажмите на мерцающую область и выберите картину.`);
                 } else if (leftP > 0) {
-                    parts.push(`Практика приносит до 4 🌙 за день, а задание мандалы — ещё 21 🌙. Осталось ${leftP} ${plural(leftP, 'область', 'области', 'областей')}.`);
+                    parts.push(`Практика приносит до 4 🌙 за день, а задание мандалы — ещё 5 🌙. Осталось ${leftP} ${plural(leftP, 'область', 'области', 'областей')}.`);
                 }
                 if (leftP === 0 && leftG > 0) {
                     const gf = pr.art.goldForms || ['золотой лепесток', 'золотых лепестка', 'золотых лепестков'];
@@ -1892,6 +1897,7 @@
     function closeOverlay() {
         const o = document.getElementById('mrichOverlay');
         if (o) o.remove();
+        if (typeof window.syncTelegramBackButton === 'function') window.syncTelegramBackButton();
     }
 
     function dismissOverlay() {
@@ -1993,6 +1999,7 @@
             o.addEventListener('click', e => { if (e.target === o) dismissOverlay(); });
         }
         document.body.appendChild(o);
+        if (typeof window.syncTelegramBackButton === 'function') window.syncTelegramBackButton();
     }
 
     function button(text, cls, onClick) {
@@ -2174,10 +2181,13 @@
         const label = btn.textContent;
         btn.disabled = true;
         btn.textContent = 'Готовим подарок… ✨';
+        const controller = typeof AbortController === 'function' ? new AbortController() : null;
+        const timeoutId = controller ? setTimeout(() => controller.abort(), 15000) : null;
         fetch(url, {
             method: 'POST',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({ action: 'prepareMandalaShare', initData: tg.initData, key: art.key, variant: majorityVariant() })
+            body: JSON.stringify({ action: 'prepareMandalaShare', initData: tg.initData, key: art.key, variant: majorityVariant() }),
+            signal: controller ? controller.signal : undefined
         })
             .then(r => r.json())
             .then(data => {
@@ -2187,8 +2197,13 @@
                     toast('Не удалось подготовить подарок. Попробуйте ещё раз немного позже.');
                 }
             })
-            .catch(() => toast('Не удалось подготовить подарок. Проверьте интернет и попробуйте ещё раз.'))
+            .catch(err => {
+                toast(err && err.name === 'AbortError'
+                    ? 'Сервер отвечает дольше обычного. Попробуйте ещё раз чуть позже.'
+                    : 'Не удалось подготовить подарок. Проверьте интернет и попробуйте ещё раз.');
+            })
             .finally(() => {
+                if (timeoutId) clearTimeout(timeoutId);
                 giftBusy = false;
                 btn.disabled = false;
                 btn.textContent = label;

@@ -3847,16 +3847,7 @@ body {
     filter: drop-shadow(0 0 8px rgba(255, 236, 179, 0.55));
 }
 
-.cd-moon-disc-wrap {
-    position: relative;
-    width: 98px;
-    height: 98px;
-    z-index: 2;
-    border-radius: 50%;
-    filter: drop-shadow(0 0 22px rgba(255, 241, 204, 0.78)) drop-shadow(0 4px 14px rgba(132, 98, 168, 0.28));
-}
-
-/* --- 1.1. Кнопка-медальон мандалы вместо Луны (при html.mandala-visible) --- */
+/* --- 1.1. Кнопка-медальон мандалы в центре неба --- */
 .cd-mandala-btn {
     display: none;
     position: relative;
@@ -3880,7 +3871,6 @@ body {
     transform: scale(0.95);
 }
 
-html.mandala-visible .cd-moon-disc-wrap,
 html.mandala-visible .cd-gift-row {
     display: none;
 }
