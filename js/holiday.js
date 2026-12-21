@@ -88,6 +88,10 @@
 
     const ASSETS_VER = 'v=2';
     const BRANCH_IMG = `images/holiday/branch.webp?${ASSETS_VER}`;
+    const SNOWMAN_IMG = 'images/holiday/snowman.webp?v=1';
+    const GIFT_LEFT_IMG = 'images/holiday/gift_left.webp?v=1';
+    const GIFT_RIGHT_IMG = 'images/holiday/gift_right.webp?v=1';
+    const GIFT_CHALICE_IMG = 'images/holiday/gift_chalice.webp?v=1';
 
     /* Порядок открытия: 1) Тепло зимы, 2) С Новым годом, 3) С Рождеством.
        Тексты в фирменном стиле Джамили Ха (скилл djamilia-style), без повтора заголовков. */
@@ -699,7 +703,92 @@
         return svg;
     }
 
-    function initWidgetOverlay(dashboard) {
+    function buildSnowman(dashboard) {
+        const wrap = document.createElement('div');
+        wrap.className = 'holiday-snowman-wrap';
+        wrap.id = 'holidaySnowmanWrap';
+        wrap.setAttribute('aria-hidden', 'true');
+
+        const img = document.createElement('img');
+        img.src = SNOWMAN_IMG;
+        img.alt = '';
+        img.className = 'holiday-snowman-img';
+        img.decoding = 'async';
+        img.width = 118;
+        img.height = 240;
+        wrap.appendChild(img);
+
+        dashboard.appendChild(wrap);
+        return wrap;
+    }
+
+    function positionSnowman(wrap, measurements, dashRect) {
+        if (!wrap) return;
+        const celestial = measurements.find((m) => m.cfg.id === 'cooldownCelestialFullCard');
+        if (!celestial) {
+            wrap.classList.remove('is-ready');
+            return;
+        }
+
+        const isNarrow = window.innerWidth <= 350;
+        const mandalaDisc = document.querySelector('#mandalaCrownBtn .cd-mandala-disc') || document.getElementById('mandalaCrownBtn');
+        const bellBtn = document.getElementById('notifyBellBtn');
+        const bellRow = document.getElementById('notifyBellRow');
+
+        let gapLeft = dashRect.width / 2 + 46;
+        let mandalaTop = celestial.top - 102;
+        if (mandalaDisc && mandalaDisc.offsetParent !== null) {
+            const mr = mandalaDisc.getBoundingClientRect();
+            if (mr.width > 10) {
+                gapLeft = mr.right - dashRect.left;
+                mandalaTop = mr.top - dashRect.top;
+            }
+        }
+
+        let gapRight = celestial.left + celestial.width - 10;
+        const bellVisible = Boolean(bellBtn && bellRow && !bellRow.hidden && bellBtn.offsetParent !== null);
+        if (bellVisible) {
+            const br = bellBtn.getBoundingClientRect();
+            if (br.width > 10) gapRight = br.left - dashRect.left;
+        }
+
+        // Высота снеговика: от сугроба на виджете вверх почти до верхнего края мандалы
+        const desiredH = Math.round((celestial.top + 5) - (mandalaTop + 10));
+        let sH = Math.max(isNarrow ? 68 : 74, Math.min(isNarrow ? 86 : 104, desiredH));
+        const maxGapW = Math.max(30, gapRight - gapLeft - 12);
+        let sW = Math.round(sH * (118 / 240));
+        if (sW > maxGapW) {
+            sW = maxGapW;
+            sH = Math.round(sW * (240 / 118));
+        }
+
+        const centerX = (gapLeft + gapRight) / 2;
+        const left = Math.round(centerX - sW / 2);
+        const maxLeft = Math.round(celestial.left + celestial.width - sW - 6);
+        const minLeft = Math.round(gapLeft + 4);
+        const clampedLeft = Math.max(minLeft, Math.min(maxLeft, left));
+        const top = Math.round(celestial.top - sH + 5);
+
+        wrap.style.height = `${sH}px`;
+        wrap.style.left = `${clampedLeft}px`;
+        wrap.style.top = `${top}px`;
+        wrap.classList.add('is-ready');
+    }
+
+    function appendGiftImg(parent, src, modifier, widthPx, leftPx) {
+        const img = document.createElement('img');
+        img.src = src;
+        img.alt = '';
+        img.className = `holiday-gift-img ${modifier}`;
+        img.decoding = 'async';
+        img.setAttribute('aria-hidden', 'true');
+        if (typeof widthPx === 'number') img.style.width = `${widthPx}px`;
+        if (typeof leftPx === 'number') img.style.left = `${leftPx}px`;
+        parent.appendChild(img);
+        return img;
+    }
+
+    function initWidgetOverlay(dashboard, snowmanWrap) {
         const layer = document.createElement('div');
         layer.className = 'holiday-widget-layer';
         layer.id = 'holidayWidgetLayer';
@@ -716,6 +805,14 @@
 
             const measurements = [];
             let sig = `${Math.round(dashRect.width)}x${Math.round(dashRect.height)}`;
+
+            const bellRow = document.getElementById('notifyBellRow');
+            const bellBtn = document.getElementById('notifyBellBtn');
+            const bellVisible = Boolean(bellBtn && bellRow && !bellRow.hidden && bellBtn.offsetParent !== null);
+            const bellLeft = bellVisible ? Math.round(bellBtn.getBoundingClientRect().left - dashRect.left) : -1;
+            const mandalaDisc = document.querySelector('#mandalaCrownBtn .cd-mandala-disc');
+            const mandalaRight = (mandalaDisc && mandalaDisc.offsetParent !== null) ? Math.round(mandalaDisc.getBoundingClientRect().right - dashRect.left) : -1;
+            sig += `|sm:${bellLeft},${mandalaRight}`;
 
             GARLAND_TARGETS.forEach((cfg, idx) => {
                 const el = document.getElementById(cfg.id);
@@ -750,8 +847,32 @@
                 if (cfg.snow) {
                     box.appendChild(buildSnowcapSvg(width - 20, `${cfg.id}_${idx}`));
                 }
+
+                // Небольшие подарочные коробочки в свободных нижних зонах
+                if (cfg.id === 'cooldownTodayCardWidget') {
+                    appendGiftImg(box, GIFT_LEFT_IMG, 'holiday-gift-img--left');
+                    appendGiftImg(box, GIFT_RIGHT_IMG, 'holiday-gift-img--right');
+                } else if (cfg.id === 'cooldownGratitudeWidget') {
+                    const cardEl = document.getElementById('cooldownGratitudeWidget');
+                    const btnEl = document.getElementById('cdGratitudeBtn');
+                    const artEl = cardEl ? cardEl.querySelector('.cd-gratitude-art-wrap') : null;
+                    if (cardEl && btnEl && artEl) {
+                        const cr = cardEl.getBoundingClientRect();
+                        const br = btnEl.getBoundingClientRect();
+                        const ar = artEl.getBoundingClientRect();
+                        const gapL = br.right - cr.left + 4;
+                        const gapR = ar.left - cr.left + 16; // чаша имеет мягкий прозрачный ореол слева
+                        const avail = Math.max(48, gapR - gapL);
+                        const gw = Math.round(Math.min(window.innerWidth <= 350 ? 64 : 84, avail - 4));
+                        const gLeft = Math.round(gapL + (avail - gw) / 2);
+                        appendGiftImg(box, GIFT_CHALICE_IMG, 'holiday-gift-img--chalice', gw, gLeft);
+                    }
+                }
+
                 layer.appendChild(box);
             });
+
+            positionSnowman(snowmanWrap, measurements, dashRect);
         }
 
         function scheduleRender() {
@@ -771,6 +892,8 @@
         if (typeof MutationObserver === 'function') {
             const mo = new MutationObserver(scheduleRender);
             mo.observe(dashboard, { attributes: true, attributeFilter: ['class', 'style'] });
+            const bellRowEl = document.getElementById('notifyBellRow');
+            if (bellRowEl) mo.observe(bellRowEl, { attributes: true, attributeFilter: ['hidden', 'class', 'style'] });
         }
         window.addEventListener('load', scheduleRender, { once: true });
     }
@@ -1078,7 +1201,8 @@
         if (dashboard) {
             const modalApi = createGreetingModal();
             buildBranch(dashboard, modalApi);
-            initWidgetOverlay(dashboard);
+            const snowmanWrap = buildSnowman(dashboard);
+            initWidgetOverlay(dashboard, snowmanWrap);
         }
         initSnowCanvas();
     }

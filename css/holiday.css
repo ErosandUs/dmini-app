@@ -259,6 +259,83 @@
     100% { transform: rotate(0deg); }
 }
 
+/* --- 2b. Аккуратный снеговик справа (между мандалой и колокольчиком) --- */
+.holiday-snowman-wrap {
+    position: absolute;
+    z-index: 4;
+    width: auto;
+    height: 92px;
+    pointer-events: none;
+    user-select: none;
+    -webkit-user-select: none;
+    opacity: 0;
+    transform-origin: 50% 100%;
+    transition: opacity 320ms var(--holiday-ease-out);
+}
+
+.holiday-snowman-wrap.is-ready {
+    opacity: 1;
+    animation: holidaySnowmanIn 560ms var(--holiday-ease-out) both;
+}
+
+.holiday-snowman-wrap::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: 3px;
+    width: 40px;
+    height: 7px;
+    transform: translateX(-50%);
+    border-radius: 50%;
+    background: radial-gradient(ellipse at center, rgba(64, 42, 88, 0.24) 0%, rgba(64, 42, 88, 0) 74%);
+    pointer-events: none;
+}
+
+.holiday-snowman-img {
+    display: block;
+    width: auto;
+    height: 100%;
+    aspect-ratio: 118 / 240;
+    pointer-events: none;
+    filter: drop-shadow(0 4px 7px rgba(58, 38, 80, 0.2));
+    -webkit-user-drag: none;
+}
+
+@keyframes holidaySnowmanIn {
+    from { opacity: 0; transform: translate3d(0, 6px, 0) scale(0.94); }
+    to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+/* --- 2c. Небольшие подарочные коробочки внутри виджетов --- */
+.holiday-gift-img {
+    position: absolute;
+    display: block;
+    height: auto;
+    pointer-events: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-user-drag: none;
+    filter: drop-shadow(0 3px 5px rgba(78, 52, 104, 0.2));
+    z-index: 2;
+}
+
+.holiday-gift-img--left {
+    left: 16px;
+    bottom: 6px;
+    width: 60px;
+}
+
+.holiday-gift-img--right {
+    right: 16px;
+    bottom: 6px;
+    width: 58px;
+}
+
+.holiday-gift-img--chalice {
+    bottom: 6px;
+    width: 82px;
+}
+
 /* --- 3. Оверлей гирлянды по периметру + объёмных сугробов --- */
 .holiday-widget-layer {
     position: absolute;
@@ -517,11 +594,28 @@
     .holiday-ornament-btn--winter { top: 40px; left: 16px; }
     .holiday-ornament-btn--christmas { top: 50px; left: 52px; }
     .holiday-ornament-btn--newyear { top: 48px; left: 88px; }
+    .holiday-snowman-wrap {
+        height: 80px;
+    }
+    .holiday-gift-img--left {
+        left: 12px;
+        bottom: 6px;
+        width: 48px;
+    }
+    .holiday-gift-img--right {
+        right: 12px;
+        bottom: 6px;
+        width: 46px;
+    }
+    .holiday-gift-img--chalice {
+        width: 62px;
+    }
 }
 
 /* --- 5. Уважение к настройке «Уменьшение движения» --- */
 @media (prefers-reduced-motion: reduce) {
     .holiday-branch-wrap,
+    .holiday-snowman-wrap,
     .holiday-ornament-btn,
     .holiday-ornament-spark,
     .holiday-bulb-group,
