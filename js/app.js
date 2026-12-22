@@ -3553,10 +3553,7 @@ document.addEventListener('DOMContentLoaded', () => {
         triggerSoftHaptic();
         const video = videoById.get(videoId);
         const safeId = encodeURIComponent(videoId);
-        const originParam = (window.location && /^https?:\/\//.test(window.location.origin))
-            ? `&origin=${encodeURIComponent(window.location.origin)}`
-            : '';
-        modalVideoWrap.innerHTML = `<iframe src="https://www.youtube.com/embed/${safeId}?autoplay=1&rel=0&playsinline=1${originParam}" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
+        modalVideoWrap.innerHTML = `<iframe src="https://www.youtube.com/embed/${safeId}?autoplay=1&rel=0&playsinline=1" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
         if (videoModalYtLink) {
             if (video && video.exclusive) {
                 videoModalYtLink.hidden = true;
