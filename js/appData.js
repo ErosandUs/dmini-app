@@ -68,23 +68,127 @@ const AUDIO_TRACKS_DATA = [
     { id: 118, title: "Движение" }, { id: 119, title: "Доверие" }, { id: 120, title: "Доверие (2)" }
 ];
 
-// 3. База видео для YouTube-галереи
+// 3. База видео для YouTube-галереи (Видеотека)
+// category: 'meditation' | 'forecast' | 'message'
+// exclusive: true — видео «По ссылке» (Unlisted), уникально для приложения
+// featured: true — карточка-хедлайнер наверху
+// classic: true — вечная классика 2019–2021 (топ-15 по темам и значимости)
 const YOUTUBE_GALLERY_DATA = [
-    { id: "thwMwndsIbs", title: "БОЖЕСТВЕННАЯ ЛЮБОВЬ. Инициация" },
-    { id: "i9XDsrUCGuA", title: "Энергия Плеяд и Альционы" },
-    { id: "QenCbqfw3pc", title: "Врата Просветления" },
-    { id: "i_S7eXWZmQo", title: "Духовное Пробуждение" },
-    { id: "TZo1nK9gu_8", title: "Сакральная Женственность" },
-    { id: "znoOuxhSDwo", title: "Исцеление Сердца" },
-    { id: "5wEu-jPLVwg", title: "Прямой эфир — Ответы на вопросы" },
-    { id: "sOiEJhdPIh4", title: "Послания Нового Времени" },
-    { id: "0YDP8-dqNLg", title: "Родовые Кармические Узлы" },
-    { id: "ZnOiO9UM22E", title: "Медитация Творения" },
-    { id: "I2JwWTd0p5U", title: "Сила Звездных Родов" },
-    { id: "NqQDJt_XhTo", title: "Энергетическая Настройка" },
-    { id: "uXkuOXe9mcA", title: "Отпускание Контроля и Эго" },
-    { id: "TA2YCIr3UWU", title: "Высшая Истина Души" },
-    { id: "iNK061_YtHY", title: "Божественное Процветание" }
+    // === ХЕДЛАЙНЕР ===
+    { id: "SSJqEfHqb_8", title: "Медитация Зимнего Солнцестояния 21.12.2024", date: "2026-12-22", dateLabel: "дек. 2026", year: 2026, duration: "1:13:56", category: "meditation", featured: true },
+
+    // === 2026 (открытые) ===
+    { id: "qw7JHzLawZg", title: "Сакральная женственность", date: "2026-10-10", dateLabel: "окт. 2026", year: 2026, duration: "41:35", category: "meditation" },
+    { id: "thwMwndsIbs", title: "Божественная любовь", date: "2026-05-20", dateLabel: "май 2026", year: 2026, duration: "33:28", category: "meditation" },
+    { id: "i9XDsrUCGuA", title: "Твой ход — практика мастера игры", date: "2026-05-16", dateLabel: "май 2026", year: 2026, duration: "36:30", category: "meditation" },
+    { id: "QenCbqfw3pc", title: "Код Сакральной Женственности", date: "2026-03-08", dateLabel: "мар. 2026", year: 2026, duration: "27:55", category: "meditation" },
+    { id: "JoAFsk-LG2g", title: "Огненная Лошадь. Энергии месяца", date: "2026-01-25", dateLabel: "янв. 2026", year: 2026, duration: "53:03", category: "forecast" },
+    { id: "G2OlDNrn-iU", title: "Марс, Венера и Солнце — перезагрузка", date: "2026-01-06", dateLabel: "янв. 2026", year: 2026, duration: "12:30", category: "forecast" },
+
+    // === 2025 (открытые) ===
+    { id: "tFG1yDbvkoY", title: "Прогноз на 2026 год", date: "2025-12-31", dateLabel: "дек. 2025", year: 2025, duration: "37:44", category: "forecast" },
+    { id: "Xp9-ko3VS58", title: "12.12 — 21.12. Трансформация года 3/3/3", date: "2025-12-10", dateLabel: "дек. 2025", year: 2025, duration: "9:38", category: "forecast" },
+    { id: "0arQ0xymafI", title: "Конец 2025 года. Настройка", date: "2025-11-26", dateLabel: "ноя. 2025", year: 2025, duration: "41:35", category: "meditation" },
+    { id: "QCJQQ3HNTYE", title: "Гармонизирующая настройка на каждый день", date: "2025-10-22", dateLabel: "окт. 2025", year: 2025, duration: "49:30", category: "meditation" },
+    { id: "fZXP3lNenn4", title: "Активация Северных Небесных Врат", date: "2025-08-22", dateLabel: "авг. 2025", year: 2025, duration: "40:59", category: "meditation" },
+    { id: "aA7EzVcLE8k", title: "Опыт тёмного ретрита", date: "2025-08-18", dateLabel: "авг. 2025", year: 2025, duration: "33:45", category: "message" },
+    { id: "Uu2ohpWVfb8", title: "12–17 августа. Исполни заветное желание", date: "2025-08-15", dateLabel: "авг. 2025", year: 2025, duration: "25:17", category: "forecast" },
+    { id: "22fCgiotT20", title: "Смена курса. Второе полугодие 2025", date: "2025-07-08", dateLabel: "июл. 2025", year: 2025, duration: "33:33", category: "forecast" },
+    { id: "i_S7eXWZmQo", title: "Энергии Юпитера: расширение и удача", date: "2025-06-24", dateLabel: "июн. 2025", year: 2025, duration: "25:45", category: "forecast" },
+    { id: "Ll4cJYB2FOA", title: "Коридор затмений. Энергии перехода", date: "2025-03-14", dateLabel: "мар. 2025", year: 2025, duration: "49:38", category: "forecast" },
+    { id: "amIPNLYwfCY", title: "Парад планет. Энергии марта", date: "2025-02-28", dateLabel: "фев. 2025", year: 2025, duration: "39:34", category: "forecast" },
+    { id: "KdKUm0vrFC0", title: "Прогноз на 2025. Практика-настройка", date: "2025-01-29", dateLabel: "янв. 2025", year: 2025, duration: "52:05", category: "forecast" },
+
+    // === 2024 (открытые + эксклюзив) ===
+    { id: "7uZsxb7B8ho", title: "С Новым годом! Новогодняя настройка", date: "2024-12-31", dateLabel: "дек. 2024", year: 2024, duration: "36:41", category: "forecast" },
+    { id: "TZo1nK9gu_8", title: "Практика балансировки энергий", date: "2024-11-11", dateLabel: "ноя. 2024", year: 2024, duration: "58:03", category: "meditation" },
+    { id: "0v-LVhV0C5U", title: "Энергии ноября. Переход Плутона, Плеяды", date: "2024-10-31", dateLabel: "окт. 2024", year: 2024, duration: "45:38", category: "forecast" },
+    { id: "neq5Zncmjuc", title: "Ретроградный Юпитер", date: "2024-10-10", dateLabel: "окт. 2024", year: 2024, duration: "38:40", category: "forecast" },
+    { id: "znoOuxhSDwo", title: "Вспоминание кода любви", date: "2024-09-19", dateLabel: "сен. 2024", year: 2024, duration: "57:15", category: "meditation" },
+    { id: "KtcvJfrJ1IE", title: "Энергии осени", date: "2024-09-02", dateLabel: "сен. 2024", year: 2024, duration: "11:46", category: "forecast" },
+    { id: "2pYvzOoLD68", title: "Активация-послание Галактического Я", date: "2024-07-25", dateLabel: "июл. 2024", year: 2024, duration: "6:28", category: "message" },
+    { id: "kFoO2QO8rFw", title: "Летнее Солнцестояние", date: "2024-06-20", dateLabel: "июн. 2024", year: 2024, duration: "1:42:37", category: "meditation" },
+    { id: "5ClO7dORFuw", title: "Портал. Переход Души", date: "2024-06-17", dateLabel: "июн. 2024", year: 2024, duration: "1:14:53", category: "meditation" },
+    { id: "ESWqoL1otEQ", title: "Тело Света: Ментальное тело", date: "2024-06-06", dateLabel: "июн. 2024", year: 2024, duration: "1:45:15", category: "meditation", exclusive: true },
+    { id: "HdzT7EGJNXM", title: "Акшая Тритья. Энергии мая", date: "2024-05-10", dateLabel: "май 2024", year: 2024, duration: "48:50", category: "forecast" },
+    { id: "dCsImJBDpww", title: "Тело Света: Эфирное тело", date: "2024-04-04", dateLabel: "апр. 2024", year: 2024, duration: "1:36:02", category: "meditation", exclusive: true },
+    { id: "lyDapnXIZ4M", title: "Весеннее Равноденствие", date: "2024-03-21", dateLabel: "мар. 2024", year: 2024, duration: "1:12:17", category: "meditation", exclusive: true },
+    { id: "5wEu-jPLVwg", title: "Коды женственности, молодости и красоты", date: "2024-03-08", dateLabel: "мар. 2024", year: 2024, duration: "57:33", category: "meditation" },
+    { id: "OjPV__9hqNc", title: "Коды Дракона. Эра Водолея", date: "2024-02-09", dateLabel: "фев. 2024", year: 2024, duration: "27:18", category: "forecast" },
+    { id: "paJZBHrXhEI", title: "Тело Света: Генетическое тело", date: "2024-02-02", dateLabel: "фев. 2024", year: 2024, duration: "1:19:46", category: "meditation", exclusive: true },
+
+    // === 2023 (открытые + эксклюзив) ===
+    { id: "sPlzV4ceXGg", title: "Новый 2024 год. Прогноз и настройка", date: "2023-12-31", dateLabel: "дек. 2023", year: 2023, duration: "27:48", category: "forecast" },
+    { id: "DbYQz3uUzpc", title: "Мельхиседек", date: "2023-12-26", dateLabel: "дек. 2023", year: 2023, duration: "1:17:02", category: "meditation", exclusive: true },
+    { id: "6Q7AFcbZIc8", title: "Зимнее солнцестояние", date: "2023-12-21", dateLabel: "дек. 2023", year: 2023, duration: "1:23:19", category: "meditation" },
+    { id: "6oSgLh9cmgU", title: "11:11. Новые коды. Загрузка", date: "2023-11-11", dateLabel: "ноя. 2023", year: 2023, duration: "29:40", category: "forecast" },
+    { id: "_uIVnphIUr4", title: "Закрытие коридора затмений. Ответы", date: "2023-10-28", dateLabel: "окт. 2023", year: 2023, duration: "45:37", category: "forecast" },
+    { id: "Phw-fWN4614", title: "Дживал Кхул", date: "2023-10-10", dateLabel: "окт. 2023", year: 2023, duration: "1:22:10", category: "meditation", exclusive: true },
+    { id: "li95n-nVD1E", title: "Осеннее Равноденствие", date: "2023-09-21", dateLabel: "сен. 2023", year: 2023, duration: "1:34:30", category: "meditation" },
+    { id: "Cj4WXX5ifFE", title: "Язык Света (ченнелинг)", date: "2023-08-28", dateLabel: "авг. 2023", year: 2023, duration: "23:20", category: "message" },
+    { id: "d2xvuMF0wQ0", title: "Врата Льва 2023. Афина Паллада", date: "2023-08-08", dateLabel: "авг. 2023", year: 2023, duration: "1:49:05", category: "meditation", exclusive: true },
+    { id: "FiiMdlp8_PY", title: "Закрытие портала 7/7/7. День безвременья", date: "2023-07-25", dateLabel: "июл. 2023", year: 2023, duration: "16:09", category: "forecast" },
+    { id: "hmN1wUFzRrc", title: "Портал 777. Трансформация и узлы", date: "2023-07-16", dateLabel: "июл. 2023", year: 2023, duration: "16:07", category: "forecast" },
+    { id: "9RNil5iTi08", title: "7/7/7 Портал Сириуса", date: "2023-07-07", dateLabel: "июл. 2023", year: 2023, duration: "32:24", category: "forecast" },
+    { id: "JO2siUDC9Ow", title: "Летнее Солнцестояние. Портал Плеяд", date: "2023-06-21", dateLabel: "июн. 2023", year: 2023, duration: "1:47:08", category: "meditation" },
+    { id: "VXtQ9Zj4VoM", title: "Солнцестояние 2023", date: "2023-06-17", dateLabel: "июн. 2023", year: 2023, duration: "8:18", category: "forecast" },
+    { id: "d58XXpqoHBY", title: "Леди Венера", date: "2023-06-06", dateLabel: "июн. 2023", year: 2023, duration: "1:39:06", category: "meditation", exclusive: true },
+    { id: "YID1zTaEykg", title: "Полнолуние. Весак. Закрытие затмений", date: "2023-05-05", dateLabel: "май 2023", year: 2023, duration: "14:00", category: "forecast" },
+    { id: "Vq_whnfcNuI", title: "Дары Леди Сары", date: "2023-04-04", dateLabel: "апр. 2023", year: 2023, duration: "1:18:31", category: "meditation", exclusive: true },
+    { id: "SoFxWu1xY7w", title: "Весеннее Равноденствие 2023", date: "2023-03-20", dateLabel: "мар. 2023", year: 2023, duration: "1:32:32", category: "meditation", exclusive: true },
+    { id: "eUATP2wKZw8", title: "Медитация на ночь. Храм Души", date: "2023-02-26", dateLabel: "фев. 2023", year: 2023, duration: "57:12", category: "meditation" },
+    { id: "3zcADovdel0", title: "Белая Тара", date: "2023-02-02", dateLabel: "фев. 2023", year: 2023, duration: "1:12:25", category: "meditation", exclusive: true },
+
+    // === 2022 (открытые + эксклюзив) ===
+    { id: "v2dhvOOpG_4", title: "Энергетическая настройка на 2023 год", date: "2022-12-31", dateLabel: "дек. 2022", year: 2022, duration: "15:22", category: "forecast" },
+    { id: "trxC19DnVHU", title: "Путь к себе", date: "2022-12-30", dateLabel: "дек. 2022", year: 2022, duration: "19:56", category: "meditation" },
+    { id: "ivIuZcjCkig", title: "Зимнее Солнцестояние. Ключ 6", date: "2022-12-21", dateLabel: "дек. 2022", year: 2022, duration: "1:58:09", category: "meditation", exclusive: true },
+    { id: "noNirgBLPlw", title: "Коронная чакра. Врата Бога", date: "2022-12-12", dateLabel: "дек. 2022", year: 2022, duration: "1:41:00", category: "meditation", exclusive: true },
+    { id: "7nwVelKLa9g", title: "Практика на закрытие коридора затмений", date: "2022-11-08", dateLabel: "ноя. 2022", year: 2022, duration: "16:00", category: "meditation" },
+    { id: "WrPwUWbUoBk", title: "Горловая чакра. Самовыражение", date: "2022-10-10", dateLabel: "окт. 2022", year: 2022, duration: "1:26:31", category: "meditation", exclusive: true },
+    { id: "VjIsNcOId0U", title: "Осеннее Равноденствие", date: "2022-09-21", dateLabel: "сен. 2022", year: 2022, duration: "1:21:16", category: "meditation" },
+    { id: "Tuyk96fDs2s", title: "Резонанс Шумана. Блэкаут — что это", date: "2022-09-08", dateLabel: "сен. 2022", year: 2022, duration: "8:35", category: "message" },
+    { id: "YaHQ3rMdV3Q", title: "Врата Льва. Многомерный портал сердца", date: "2022-08-09", dateLabel: "авг. 2022", year: 2022, duration: "1:18:28", category: "meditation", exclusive: true },
+    { id: "2-7an3YKeoU", title: "Летнее Солнцестояние", date: "2022-06-21", dateLabel: "июн. 2022", year: 2022, duration: "1:09:07", category: "meditation" },
+    { id: "sz2PznEMSd8", title: "Хара Чакра. Королевства Земли", date: "2022-06-06", dateLabel: "июн. 2022", year: 2022, duration: "1:24:55", category: "meditation", exclusive: true },
+    { id: "59zgyq2fV5A", title: "Кто такой ченнелер?", date: "2022-04-21", dateLabel: "апр. 2022", year: 2022, duration: "8:48", category: "message" },
+    { id: "cYJxMwAKuQ4", title: "Корневая Чакра. Храм Предков", date: "2022-04-04", dateLabel: "апр. 2022", year: 2022, duration: "1:14:40", category: "meditation", exclusive: true },
+    { id: "NYYqC_G4NLE", title: "Весеннее Равноденствие", date: "2022-03-20", dateLabel: "мар. 2022", year: 2022, duration: "1:23:01", category: "meditation" },
+    { id: "dd3IaseV7-8", title: "Исцеление женской сексуальности", date: "2022-03-08", dateLabel: "мар. 2022", year: 2022, duration: "19:28", category: "meditation" },
+    { id: "prwBcSCNMBc", title: "Зеркальный портал 22.02.2022. Ключ 4", date: "2022-02-22", dateLabel: "фев. 2022", year: 2022, duration: "1:34:48", category: "meditation", exclusive: true },
+    { id: "JZ6OWAAV3Xo", title: "Чакра звезда земли", date: "2022-02-02", dateLabel: "фев. 2022", year: 2022, duration: "1:24:58", category: "meditation", exclusive: true },
+
+    // === 2020–2021 ЭКСКЛЮЗИВ (Законы, Лучи, Ключи, Мастера) ===
+    { id: "X93TuIbdWRQ", title: "Активация Зелёной Тары", date: "2021-12-21", dateLabel: "дек. 2021", year: 2021, duration: "1:47:47", category: "meditation", exclusive: true },
+    { id: "ljQZmdEkFxk", title: "Закон Истины. Храм Единства", date: "2021-12-07", dateLabel: "дек. 2021", year: 2021, duration: "1:24:30", category: "meditation", exclusive: true },
+    { id: "eE9VPlkjdtg", title: "Закон Относительности. Храм Циклов", date: "2021-10-10", dateLabel: "окт. 2021", year: 2021, duration: "1:32:18", category: "meditation", exclusive: true },
+    { id: "zKWt9sJhyHg", title: "Хатор. Коды радости и ДНК", date: "2021-09-22", dateLabel: "сен. 2021", year: 2021, duration: "1:46:45", category: "meditation", exclusive: true },
+    { id: "1-GGFImPC8o", title: "Инициация с Исидой. Древо Сефирот", date: "2021-06-21", dateLabel: "июн. 2021", year: 2021, duration: "1:53:43", category: "meditation", exclusive: true },
+    { id: "U-wF-8CKxD4", title: "Закон Кармы. Высшая Справедливость", date: "2021-06-06", dateLabel: "июн. 2021", year: 2021, duration: "1:19:14", category: "meditation", exclusive: true },
+    { id: "EVt3S5Bv1Is", title: "Закон Отражения", date: "2021-04-04", dateLabel: "апр. 2021", year: 2021, duration: "1:19:05", category: "meditation", exclusive: true },
+    { id: "ZX4B4b8l73s", title: "Храм Исиды. Суверенитет Души. Ключ 1", date: "2021-03-21", dateLabel: "мар. 2021", year: 2021, duration: "1:47:57", category: "meditation", exclusive: true },
+    { id: "gHIcDXh7I9Q", title: "Закон Безусловной Любви", date: "2021-02-02", dateLabel: "фев. 2021", year: 2021, duration: "1:07:26", category: "meditation", exclusive: true },
+    { id: "TpgKb22er_U", title: "12 Луч Вознесения. Мария Магдалина", date: "2020-12-12", dateLabel: "дек. 2020", year: 2020, duration: "1:26:59", category: "meditation", exclusive: true },
+    { id: "FQIdtupVgXY", title: "10 Луч. Леди Порция. Тело Света", date: "2020-10-10", dateLabel: "окт. 2020", year: 2020, duration: "1:19:47", category: "meditation", exclusive: true },
+    { id: "IA8pNa_vOoU", title: "8 Луч. Леди Нада. Храм Белой Розы", date: "2020-08-08", dateLabel: "авг. 2020", year: 2020, duration: "1:23:50", category: "meditation", exclusive: true },
+    { id: "eerlPvQBJz0", title: "6 Луч. Лорд Сананда. Трёхлепестковое пламя", date: "2020-06-06", dateLabel: "июн. 2020", year: 2020, duration: "1:22:37", category: "meditation", exclusive: true },
+    { id: "DS6bx8y0oxQ", title: "2 Луч. Кутхуми и Ланто. Безусловная любовь", date: "2020-02-02", dateLabel: "фев. 2020", year: 2020, duration: "1:27:53", category: "meditation", exclusive: true },
+
+    // === ТОП-15 КЛАССИКА (2019–2021, сильные вечные темы) ===
+    { id: "RRA1OSXucGs", title: "Гармонизация энергии Близнецовых Пламен", date: "2021-07-22", dateLabel: "июл. 2021", year: 2021, duration: "16:19", category: "meditation", classic: true },
+    { id: "yjvMhUP_2YE", title: "Утренняя настройка и исцеление канала", date: "2021-02-07", dateLabel: "фев. 2021", year: 2021, duration: "20:54", category: "meditation", classic: true },
+    { id: "VikOLFJ9SjY", title: "Энергии Зимнего Солнцестояния", date: "2020-12-21", dateLabel: "дек. 2020", year: 2020, duration: "1:04:32", category: "meditation", classic: true },
+    { id: "sOiEJhdPIh4", title: "Активация Кодов Света", date: "2020-11-11", dateLabel: "ноя. 2020", year: 2020, duration: "48:59", category: "meditation", classic: true },
+    { id: "MYo4uHaI33I", title: "12 нитей ДНК. Империя Ориона", date: "2020-09-23", dateLabel: "сен. 2020", year: 2020, duration: "1:00:16", category: "message", classic: true },
+    { id: "TA2YCIr3UWU", title: "Божественное Женское", date: "2020-05-21", dateLabel: "май 2020", year: 2020, duration: "1:01:34", category: "meditation", classic: true },
+    { id: "I2JwWTd0p5U", title: "Открытие канала безусловной любви", date: "2020-03-19", dateLabel: "мар. 2020", year: 2020, duration: "1:02:53", category: "meditation", classic: true },
+    { id: "ZnOiO9UM22E", title: "Целительная энергия Плеяд", date: "2020-02-20", dateLabel: "фев. 2020", year: 2020, duration: "1:05:39", category: "meditation", classic: true },
+    { id: "0YDP8-dqNLg", title: "Соединение со своей многомерностью", date: "2020-01-20", dateLabel: "янв. 2020", year: 2020, duration: "1:12:50", category: "meditation", classic: true },
+    { id: "RcxPJMTHOOM", title: "Универсальные Целительные Лучи", date: "2019-12-22", dateLabel: "дек. 2019", year: 2019, duration: "21:33", category: "meditation", classic: true },
+    { id: "dtzYYer04zw", title: "Гармонизация отношений с партнёром", date: "2019-10-17", dateLabel: "окт. 2019", year: 2019, duration: "1:11:25", category: "meditation", classic: true },
+    { id: "thrXC___DJM", title: "Храм Души. Выравнивание канала", date: "2019-09-22", dateLabel: "сен. 2019", year: 2019, duration: "1:09:31", category: "meditation", classic: true },
+    { id: "RI9p0Ndz29c", title: "Храм исцеления. Очищение энергий", date: "2019-05-18", dateLabel: "май 2019", year: 2019, duration: "1:10:21", category: "meditation", classic: true },
+    { id: "HR3DJ76p2Vg", title: "Кристалл Души. Хроники Акаши", date: "2019-04-18", dateLabel: "апр. 2019", year: 2019, duration: "1:00:24", category: "meditation", classic: true }
 ];
 
 // 4. Соответствие карт и парных аудиопосланий

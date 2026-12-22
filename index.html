@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="theme-color" content="#E9E1F7">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
     <title>Послания Вселенной</title>
     
     <!-- Preconnect & Preload Optimization -->
@@ -23,7 +24,7 @@
     <!-- Официальный скрипт Telegram WebApp -->
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
 
-    <link rel="stylesheet" href="css/style.css?v=89">
+    <link rel="stylesheet" href="css/style.css?v=92">
     <link rel="stylesheet" href="css/cardFlip.css?v=2">
     <link rel="stylesheet" href="css/holiday.css?v=6">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css" />
@@ -1260,42 +1261,89 @@
             <h2 class="screen-topbar-title">Видеотека</h2>
         </div>
 
-        <div class="video-tabs">
-            <button class="v-tab-btn active" data-vtab="free">Открытые практики</button>
-            <button class="v-tab-btn" data-vtab="paid">Премиум медитации</button>
+        <div class="video-tabs" role="tablist" aria-label="Разделы видеотеки">
+            <button type="button" class="v-tab-btn active" data-vtab="free" role="tab" aria-selected="true">Видеотека</button>
+            <button type="button" class="v-tab-btn" data-vtab="paid" role="tab" aria-selected="false">Премиум</button>
         </div>
 
-        <div id="free" class="v-tab-content active">
+        <div id="free" class="v-tab-content active" role="tabpanel">
+            <div class="video-hero" id="videoHero"></div>
+
+            <div class="video-search-wrap">
+                <svg class="video-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="7"></circle>
+                    <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
+                </svg>
+                <input type="search" id="videoSearchInput" class="video-search-input" placeholder="Поиск по названию или году…" autocomplete="off" aria-label="Поиск видео">
+                <button type="button" id="videoSearchClear" class="video-search-clear" aria-label="Очистить поиск" hidden>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+
+            <div class="video-chips-row" id="videoFilterChips" role="group" aria-label="Рубрики видео"></div>
+
+            <div class="video-years-row" id="videoYearChips" role="group" aria-label="Фильтр по году"></div>
+
+            <div class="video-exclusive-note" id="videoExclusiveNote" hidden>
+                <div class="video-exclusive-note-title">Закрытая коллекция для приложения</div>
+                <p class="video-exclusive-note-text">Этих записей нет в открытом доступе на YouTube — они открыты по прямой ссылке только здесь. Внутри: равноденствия, порталы, циклы «Тело Света», «Чакры», «Вселенские Законы» и «Лучи Мастеров».</p>
+            </div>
+
+            <div class="video-result-meta" id="videoResultMeta" hidden></div>
+
             <div class="video-gallery" id="videoGallery"></div>
+
+            <div class="video-empty" id="videoEmpty" hidden>
+                <p class="video-empty-title">По этому запросу видео не найдены</p>
+                <p class="video-empty-hint">Попробуйте другое слово или сбросьте фильтры.</p>
+                <button type="button" class="video-empty-reset" id="videoResetFilters">Показать все видео</button>
+            </div>
         </div>
 
-        <div id="paid" class="v-tab-content">
+        <div id="paid" class="v-tab-content" role="tabpanel">
             <div class="premium-container">
                 <a href="https://djamiliakha.ru/teach/control/stream" target="_blank" class="premium-btn featured">
-                    <span class="p-icon">✨</span>
+                    <span class="p-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 3l1.9 5.3L19 10.2l-5.1 1.9L12 17.4l-1.9-5.3L5 10.2l5.1-1.9L12 3z"></path>
+                            <path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8L19 16z"></path>
+                        </svg>
+                    </span>
                     <div class="p-text">
                         <strong>Актуальные и предстоящие медитации</strong>
                         <small>Присоединиться к ближайшим практикам</small>
                     </div>
                 </a>
-                <h4 class="premium-subtitle">Архив прошедших практик:</h4>
+                <h4 class="premium-subtitle">Прошедшие практики</h4>
                 <div class="premium-list">
+                    <a href="https://djamiliakha.ru/21.12.26" target="_blank" class="premium-btn past">Зимнее Солнцестояние 21.12.26</a>
                     <a href="https://djamiliakha.ru/teach/control/stream" target="_blank" class="premium-btn past">Летнее Солнцестояние 21.06.26</a>
                     <a href="https://djamiliakha.ru/teach/control/stream" target="_blank" class="premium-btn past">Альдебаран. Серебряные врата 30.05.26</a>
                     <a href="https://djamiliakha.ru/teach/control/stream" target="_blank" class="premium-btn past">Целительная сессия. Канал Яснознания 05.05.26</a>
                     <a href="https://djamiliakha.ru/teach/control/stream" target="_blank" class="premium-btn past">Христосознание. Чистота кода Творца 17.04.26</a>
                     <a href="https://djamiliakha.ru/teach/control/stream" target="_blank" class="premium-btn past">Весеннее Равноденствие 20.03.26</a>
-                    <a href="https://djamiliakha.ru/teach/control/stream" target="_blank" class="premium-btn past">Открытие возможностей и изобилия</a>
-                    <a href="https://djamiliakha.ru/teach/control/stream" target="_blank" class="premium-btn past">Год Огненной Лошади. Активация</a>
                 </div>
             </div>
         </div>
     </section>
 
-    <div id="videoModal" class="modal">
-        <div class="modal-content">
-            <span class="close-modal" id="closeModal">&times;</span>
+    <div id="videoModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="videoModalTitle">
+        <div class="modal-content video-modal-card">
+            <button type="button" class="close-modal video-modal-close" id="closeModal" aria-label="Закрыть видео">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+            </button>
             <div class="video-wrap" id="modalVideoWrap"></div>
+            <div class="video-modal-info">
+                <div class="video-modal-meta" id="videoModalMeta"></div>
+                <h3 class="video-modal-title" id="videoModalTitle"></h3>
+                <a class="video-modal-yt-link" id="videoModalYtLink" href="#" target="_blank" rel="noopener noreferrer">Открыть на YouTube</a>
+            </div>
         </div>
     </div>
 
@@ -1400,10 +1448,10 @@
     
     <script src="js/eventConfig.js?v=17" defer></script>
     
-    <script src="js/appData.js?v=15" defer></script> 
+    <script src="js/appData.js?v=17" defer></script> 
     
     <script src="js/cardFlip.js?v=3" defer></script>
-    <script id="appScript" src="js/app.js?v=92" defer></script>
+    <script id="appScript" src="js/app.js?v=96" defer></script>
     <!-- 14.11.2026: живописные мандалы. js/mandalaArt.js (плоские SVG) больше не подключается, файл оставлен -->
     <script src="js/mandalaCanvas.js?v=13" defer></script>
     <script src="js/mandala-p1.js?v=1" defer></script>

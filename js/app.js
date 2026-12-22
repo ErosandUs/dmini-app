@@ -3325,46 +3325,365 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // --- ЛОГИКА ВИДЕОГАЛЕРЕИ (YouTube) ---
+    const videoHero = document.getElementById('videoHero');
     const videoGallery = document.getElementById('videoGallery');
+    const videoFilterChips = document.getElementById('videoFilterChips');
+    const videoYearChips = document.getElementById('videoYearChips');
+    const videoSearchInput = document.getElementById('videoSearchInput');
+    const videoSearchClear = document.getElementById('videoSearchClear');
+    const videoResultMeta = document.getElementById('videoResultMeta');
+    const videoExclusiveNote = document.getElementById('videoExclusiveNote');
+    const videoEmpty = document.getElementById('videoEmpty');
+    const videoResetFilters = document.getElementById('videoResetFilters');
     const videoModal = document.getElementById('videoModal');
     const closeModal = document.getElementById('closeModal');
     const modalVideoWrap = document.getElementById('modalVideoWrap');
-    
-    // === ИСПОЛЬЗУЕМ ДАННЫЕ ИЗ appData.js ===
-    YOUTUBE_GALLERY_DATA.forEach(video => {
-        const thumbUrl = `https://i.ytimg.com/vi/${video.id}/hqdefault.jpg`;
-        const videoHtml = `
-            <div class="video-item" data-id="${video.id}">
-                <div class="video-thumb">
-                    <img src="${thumbUrl}" alt="Обложка">
-                    <div class="play-icon"></div>
-                </div>
-                <div class="video-title">${video.title}</div>
-            </div>
-        `;
-        videoGallery.insertAdjacentHTML('beforeend', videoHtml);
-    });
+    const videoModalTitle = document.getElementById('videoModalTitle');
+    const videoModalMeta = document.getElementById('videoModalMeta');
+    const videoModalYtLink = document.getElementById('videoModalYtLink');
 
-    document.querySelectorAll('.video-item').forEach(item => {
-        item.addEventListener('click', function() {
-            triggerSoftHaptic();
-            const videoId = this.getAttribute('data-id');
-            modalVideoWrap.innerHTML = `<iframe src="https://www.youtube.com/embed/${videoId}?autoplay=1" allow="autoplay; encrypted-media" allowfullscreen></iframe>`;
-            videoModal.classList.add('active');
-        });
-    });
+    const canSeeExclusiveVideos = isUserVIP();
 
-    closeModal.addEventListener('click', () => {
-        videoModal.classList.remove('active');
-        modalVideoWrap.innerHTML = ''; 
-    });
+    const VIDEO_CATEGORIES = [
+        { key: 'all', label: 'Все' },
+        ...(canSeeExclusiveVideos ? [{ key: 'exclusive', label: 'Эксклюзив', isExclusive: true }] : []),
+        { key: 'meditation', label: 'Практики' },
+        { key: 'forecast', label: 'Прогнозы' },
+        { key: 'message', label: 'Послания' },
+        { key: 'classic', label: 'Классика' }
+    ];
 
-    videoModal.addEventListener('click', (e) => {
-        if (e.target === videoModal) {
-            videoModal.classList.remove('active');
-            modalVideoWrap.innerHTML = '';
+    const VIDEO_YEARS = [
+        { key: 'all', label: 'Все' },
+        { key: '2026', label: '2026' },
+        { key: '2025', label: '2025' },
+        { key: '2024', label: '2024' },
+        { key: 'archive', label: '2019–2023' }
+    ];
+
+    const VIDEO_CATEGORY_LABELS = {
+        meditation: 'Практика',
+        forecast: 'Прогноз',
+        message: 'Послание'
+    };
+
+    const escapeVideoHtml = (str) => String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+
+    const videoState = {
+        category: 'all',
+        year: 'all',
+        query: ''
+    };
+
+    const videosSorted = Array.isArray(YOUTUBE_GALLERY_DATA)
+        ? [...YOUTUBE_GALLERY_DATA]
+            .filter(v => canSeeExclusiveVideos || !v.exclusive)
+            .sort((a, b) => (b.date || '').localeCompare(a.date || ''))
+        : [];
+    const videoById = new Map(videosSorted.map(v => [v.id, v]));
+    const featuredVideo = videosSorted.find(v => v.featured) || videosSorted[0] || null;
+
+    function matchesVideoCategory(video, catKey) {
+        if (catKey === 'all') return true;
+        if (catKey === 'exclusive') return Boolean(video.exclusive);
+        if (catKey === 'classic') return Boolean(video.classic);
+        return video.category === catKey;
+    }
+
+    function matchesVideoYear(video, yearKey) {
+        if (yearKey === 'all') return true;
+        if (yearKey === 'archive') return Number(video.year) <= 2023;
+        return String(video.year) === yearKey;
+    }
+
+    function matchesVideoQuery(video, query) {
+        if (!query) return true;
+        const q = query.toLowerCase();
+        const catLabel = VIDEO_CATEGORY_LABELS[video.category] || '';
+        const haystack = `${video.title} ${video.year} ${video.dateLabel || ''} ${catLabel} ${video.exclusive ? 'эксклюзив' : ''} ${video.classic ? 'классика' : ''}`.toLowerCase();
+        return haystack.includes(q);
+    }
+
+    function getCategoryCount(catKey) {
+        return videosSorted.filter(v => matchesVideoCategory(v, catKey)).length;
+    }
+
+    function renderVideoFilterChips() {
+        if (!videoFilterChips) return;
+        videoFilterChips.innerHTML = VIDEO_CATEGORIES.map(cat => {
+            const count = getCategoryCount(cat.key);
+            const active = videoState.category === cat.key;
+            const classes = ['v-chip'];
+            if (cat.isExclusive) classes.push('v-chip--exclusive');
+            if (active) classes.push('is-active');
+            const starIcon = cat.isExclusive
+                ? `<svg class="v-chip-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.2 6.3 6.3 2.2-6.3 2.2L12 19.5l-2.2-6.3L3.5 11l6.3-2.2L12 2.5z"/></svg>`
+                : '';
+            return `
+                <button type="button" class="${classes.join(' ')}" data-vcat="${cat.key}" aria-pressed="${active}">
+                    ${starIcon}
+                    <span>${escapeVideoHtml(cat.label)}</span>
+                    <span class="v-chip-count">${count}</span>
+                </button>
+            `;
+        }).join('');
+    }
+
+    function renderVideoYearChips() {
+        if (!videoYearChips) return;
+        videoYearChips.innerHTML = VIDEO_YEARS.map(yr => {
+            const active = videoState.year === yr.key;
+            const titleAttr = yr.title ? ` title="${escapeVideoHtml(yr.title)}"` : '';
+            return `
+                <button type="button" class="v-year-chip${active ? ' is-active' : ''}" data-vyear="${yr.key}" aria-pressed="${active}"${titleAttr}>
+                    ${escapeVideoHtml(yr.label)}
+                </button>
+            `;
+        }).join('');
+    }
+
+    function renderVideoHero(showHero) {
+        if (!videoHero) return;
+        if (!showHero || !featuredVideo) {
+            videoHero.innerHTML = '';
+            videoHero.hidden = true;
+            return;
         }
-    });
+        const thumbUrl = `https://i.ytimg.com/vi/${encodeURIComponent(featuredVideo.id)}/hqdefault.jpg`;
+        videoHero.hidden = false;
+        videoHero.innerHTML = `
+            <article class="video-hero-card" data-id="${escapeVideoHtml(featuredVideo.id)}" role="button" tabindex="0" aria-label="Смотреть ${escapeVideoHtml(featuredVideo.title)}">
+                <div class="video-hero-media">
+                    <img src="${thumbUrl}" alt="${escapeVideoHtml(featuredVideo.title)}" decoding="async">
+                    <div class="video-hero-scrim" aria-hidden="true"></div>
+                    <span class="video-badge video-badge--hero">Премьера</span>
+                    <span class="video-duration">${escapeVideoHtml(featuredVideo.duration || '')}</span>
+                    <span class="video-play-btn video-play-btn--hero" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5-11-6.5z"/></svg>
+                    </span>
+                </div>
+                <div class="video-hero-body">
+                    <div class="video-hero-meta">
+                        <span>${escapeVideoHtml(featuredVideo.dateLabel || String(featuredVideo.year))}</span>
+                        <span class="video-meta-dot" aria-hidden="true">·</span>
+                        <span>${escapeVideoHtml(VIDEO_CATEGORY_LABELS[featuredVideo.category] || 'Практика')}</span>
+                    </div>
+                    <h3 class="video-hero-title">${escapeVideoHtml(featuredVideo.title)}</h3>
+                </div>
+            </article>
+        `;
+    }
+
+    function renderVideoCard(video) {
+        const thumbUrl = `https://i.ytimg.com/vi/${encodeURIComponent(video.id)}/hqdefault.jpg`;
+        const badges = video.exclusive
+            ? `<span class="video-badge video-badge--exclusive" title="Доступно по ссылке только в приложении">Эксклюзив</span>`
+            : (video.classic ? `<span class="video-badge video-badge--classic">Классика</span>` : '');
+        const durationHtml = video.duration
+            ? `<span class="video-duration">${escapeVideoHtml(video.duration)}</span>`
+            : '';
+        const metaParts = [video.dateLabel || String(video.year)];
+        if (VIDEO_CATEGORY_LABELS[video.category]) metaParts.push(VIDEO_CATEGORY_LABELS[video.category]);
+
+        return `
+            <article class="video-item${video.exclusive ? ' video-item--exclusive' : ''}" data-id="${escapeVideoHtml(video.id)}" role="button" tabindex="0" aria-label="Смотреть ${escapeVideoHtml(video.title)}">
+                <div class="video-thumb">
+                    <img src="${thumbUrl}" alt="${escapeVideoHtml(video.title)}" loading="lazy" decoding="async">
+                    ${badges}
+                    ${durationHtml}
+                    <span class="video-play-btn" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5-11-6.5z"/></svg>
+                    </span>
+                </div>
+                <div class="video-card-body">
+                    <div class="video-title">${escapeVideoHtml(video.title)}</div>
+                    <div class="video-card-meta">${escapeVideoHtml(metaParts.join(' · '))}</div>
+                </div>
+            </article>
+        `;
+    }
+
+    function renderVideoLibrary() {
+        if (!videoGallery) return;
+        const trimmedQuery = videoState.query.trim();
+        const isDefaultView = videoState.category === 'all' && videoState.year === 'all' && !trimmedQuery;
+
+        renderVideoHero(isDefaultView);
+
+        const filtered = videosSorted.filter(v =>
+            matchesVideoCategory(v, videoState.category) &&
+            matchesVideoYear(v, videoState.year) &&
+            matchesVideoQuery(v, trimmedQuery)
+        );
+
+        const gridItems = isDefaultView && featuredVideo
+            ? filtered.filter(v => v.id !== featuredVideo.id)
+            : filtered;
+
+        if (videoExclusiveNote) {
+            videoExclusiveNote.hidden = videoState.category !== 'exclusive';
+        }
+
+        if (videoResultMeta) {
+            if (isDefaultView) {
+                videoResultMeta.hidden = true;
+                videoResultMeta.textContent = '';
+            } else {
+                videoResultMeta.hidden = false;
+                videoResultMeta.textContent = `Найдено: ${filtered.length}`;
+            }
+        }
+
+        if (filtered.length === 0) {
+            videoGallery.innerHTML = '';
+            if (videoEmpty) videoEmpty.hidden = false;
+        } else {
+            if (videoEmpty) videoEmpty.hidden = true;
+            videoGallery.innerHTML = gridItems.map(renderVideoCard).join('');
+        }
+    }
+
+    function openVideoModal(videoId) {
+        if (!videoModal || !modalVideoWrap || !videoId) return;
+        triggerSoftHaptic();
+        const video = videoById.get(videoId);
+        const safeId = encodeURIComponent(videoId);
+        const originParam = (window.location && /^https?:\/\//.test(window.location.origin))
+            ? `&origin=${encodeURIComponent(window.location.origin)}`
+            : '';
+        modalVideoWrap.innerHTML = `<iframe src="https://www.youtube.com/embed/${safeId}?autoplay=1&rel=0&playsinline=1${originParam}" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
+        if (videoModalYtLink) {
+            if (video && video.exclusive) {
+                videoModalYtLink.hidden = true;
+                videoModalYtLink.removeAttribute('href');
+            } else {
+                videoModalYtLink.hidden = false;
+                videoModalYtLink.href = `https://www.youtube.com/watch?v=${safeId}`;
+            }
+        }
+        if (videoModalTitle) {
+            videoModalTitle.textContent = video ? video.title : '';
+        }
+        if (videoModalMeta) {
+            if (video) {
+                const parts = [];
+                if (video.exclusive) parts.push('<span class="v-modal-tag v-modal-tag--exclusive">Эксклюзив приложения</span>');
+                else if (video.featured) parts.push('<span class="v-modal-tag v-modal-tag--hero">Премьера</span>');
+                const details = [video.dateLabel || String(video.year), video.duration, VIDEO_CATEGORY_LABELS[video.category]].filter(Boolean).join(' · ');
+                if (details) parts.push(`<span>${escapeVideoHtml(details)}</span>`);
+                videoModalMeta.innerHTML = parts.join('');
+            } else {
+                videoModalMeta.innerHTML = '';
+            }
+        }
+        videoModal.classList.add('active');
+    }
+
+    function closeVideoModal() {
+        if (!videoModal || !modalVideoWrap) return;
+        videoModal.classList.remove('active');
+        modalVideoWrap.innerHTML = '';
+    }
+
+    if (videoGallery) {
+        renderVideoFilterChips();
+        renderVideoYearChips();
+        renderVideoLibrary();
+
+        const handleCardActivate = (e) => {
+            const card = e.target && e.target.closest ? e.target.closest('[data-id]') : null;
+            if (!card) return;
+            openVideoModal(card.getAttribute('data-id'));
+        };
+
+        const handleCardKey = (e) => {
+            if (e.key !== 'Enter' && e.key !== ' ') return;
+            const card = e.target && e.target.closest ? e.target.closest('[data-id]') : null;
+            if (!card) return;
+            e.preventDefault();
+            openVideoModal(card.getAttribute('data-id'));
+        };
+
+        videoGallery.addEventListener('click', handleCardActivate);
+        videoGallery.addEventListener('keydown', handleCardKey);
+        if (videoHero) {
+            videoHero.addEventListener('click', handleCardActivate);
+            videoHero.addEventListener('keydown', handleCardKey);
+        }
+
+        if (videoFilterChips) {
+            videoFilterChips.addEventListener('click', (e) => {
+                const btn = e.target && e.target.closest ? e.target.closest('[data-vcat]') : null;
+                if (!btn) return;
+                triggerSoftHaptic();
+                videoState.category = btn.getAttribute('data-vcat') || 'all';
+                renderVideoFilterChips();
+                renderVideoLibrary();
+            });
+        }
+
+        if (videoYearChips) {
+            videoYearChips.addEventListener('click', (e) => {
+                const btn = e.target && e.target.closest ? e.target.closest('[data-vyear]') : null;
+                if (!btn) return;
+                triggerSoftHaptic();
+                videoState.year = btn.getAttribute('data-vyear') || 'all';
+                renderVideoYearChips();
+                renderVideoLibrary();
+            });
+        }
+
+        if (videoSearchInput) {
+            videoSearchInput.addEventListener('input', () => {
+                videoState.query = videoSearchInput.value;
+                if (videoSearchClear) videoSearchClear.hidden = !videoState.query;
+                renderVideoLibrary();
+            });
+        }
+
+        if (videoSearchClear) {
+            videoSearchClear.addEventListener('click', () => {
+                videoState.query = '';
+                if (videoSearchInput) {
+                    videoSearchInput.value = '';
+                    videoSearchInput.focus();
+                }
+                videoSearchClear.hidden = true;
+                renderVideoLibrary();
+            });
+        }
+
+        if (videoResetFilters) {
+            videoResetFilters.addEventListener('click', () => {
+                triggerSoftHaptic();
+                videoState.category = 'all';
+                videoState.year = 'all';
+                videoState.query = '';
+                if (videoSearchInput) videoSearchInput.value = '';
+                if (videoSearchClear) videoSearchClear.hidden = true;
+                renderVideoFilterChips();
+                renderVideoYearChips();
+                renderVideoLibrary();
+            });
+        }
+    }
+
+    if (closeModal) {
+        closeModal.addEventListener('click', closeVideoModal);
+    }
+
+    if (videoModal) {
+        videoModal.addEventListener('click', (e) => {
+            if (e.target === videoModal) {
+                closeVideoModal();
+            }
+        });
+    }
 
     // --- ЦЕЛЬ МЕТРИКИ: переход на GetCourse из вкладки «Премиум медитации» ---
     document.addEventListener('click', (e) => {
