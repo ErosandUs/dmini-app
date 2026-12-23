@@ -43,12 +43,15 @@
         return { dateKey, label };
     }
 
+    let lastSentHeight = 0;
     function notifyParentHeight() {
         if (!window.parent || window.parent === window) return;
-        const height = Math.max(
-            document.documentElement.scrollHeight,
-            document.body.scrollHeight
-        );
+        const shell = document.querySelector('.web-shell');
+        const height = shell
+            ? Math.ceil(shell.getBoundingClientRect().height)
+            : document.body.scrollHeight;
+        if (!height || Math.abs(height - lastSentHeight) <= 2) return;
+        lastSentHeight = height;
         try {
             window.parent.postMessage({ type: 'dmini-web-height', height }, '*');
         } catch (_) {}
@@ -406,8 +409,9 @@
         notifyParentHeight();
         window.addEventListener('resize', notifyParentHeight);
         if (typeof ResizeObserver === 'function') {
+            const shell = document.querySelector('.web-shell') || document.body;
             const ro = new ResizeObserver(notifyParentHeight);
-            ro.observe(document.body);
+            ro.observe(shell);
         }
         setTimeout(notifyParentHeight, 300);
         setTimeout(notifyParentHeight, 1200);
