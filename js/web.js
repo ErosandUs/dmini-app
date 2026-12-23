@@ -136,6 +136,57 @@
         }
     }
 
+    // Виджет «Слово Джамили» / анонс события (в вебе eventPopup.js не подключён)
+    function initEventTile() {
+        const tile = document.getElementById('cooldownEventWidget');
+        if (!tile) return;
+
+        const cfg = typeof EVENT_CONFIG !== 'undefined' ? EVENT_CONFIG : {};
+        const eventTs = cfg.date ? new Date(cfg.date).getTime() : NaN;
+        const hasEvent = Boolean(cfg.isActive) && Number.isFinite(eventTs) && eventTs >= Date.now();
+        const targetUrl = hasEvent
+            ? (cfg.registrationLink || cfg.channelLink || 'https://t.me/djamiliakha')
+            : (cfg.channelLink || 'https://t.me/djamiliakha');
+
+        tile.dataset.mode = hasEvent ? 'event' : 'channel';
+        const eyebrowEl = document.getElementById('cdEventEyebrow');
+        const titleEl = document.getElementById('cdEventTitle');
+        const subEl = document.getElementById('cdEventSub');
+        if (hasEvent) {
+            if (eyebrowEl) eyebrowEl.textContent = cfg.widgetEyebrow || 'Анонс';
+            if (titleEl) titleEl.textContent = cfg.widgetTitle || cfg.title || 'Событие';
+            if (subEl && cfg.widgetDatePrefix) {
+                const dateLabel = new Intl.DateTimeFormat('ru-RU', {
+                    timeZone: 'Europe/Moscow',
+                    day: 'numeric',
+                    month: 'long'
+                }).format(new Date(eventTs));
+                subEl.textContent = `${cfg.widgetDatePrefix} ${dateLabel}`;
+            }
+        } else {
+            if (eyebrowEl) eyebrowEl.textContent = cfg.channelEyebrow || 'Telegram-канал';
+            if (titleEl) titleEl.textContent = cfg.channelTitle || 'Слово Джамили';
+            if (subEl) subEl.textContent = cfg.channelSubtitle || 'Мысли и послания в канале';
+        }
+
+        const openTile = (e) => {
+            if (e) e.preventDefault();
+            try {
+                if (typeof window.trackGoal === 'function') {
+                    window.trackGoal(hasEvent ? 'event_tile_click' : 'channel_tile_click');
+                }
+            } catch (_) {}
+            window.open(targetUrl, '_blank', 'noopener');
+        };
+
+        tile.addEventListener('click', openTile);
+        tile.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                openTile(e);
+            }
+        });
+    }
+
     function initGuestGates() {
         if (!IS_GUEST) return;
         const gatedIds = ['cooldownHoroscopeWidget', 'cooldownVideoWidget'];
@@ -166,6 +217,7 @@
     document.addEventListener('DOMContentLoaded', () => {
         document.body.classList.add(IS_GUEST ? 'web-mode-guest' : 'web-mode-user');
         mountTelegramBridge();
+        initEventTile();
         initCardRitualGuard();
         initAwakeCardViewer();
         initGuestGates();
