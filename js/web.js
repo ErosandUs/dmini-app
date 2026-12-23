@@ -12,7 +12,7 @@
             || document.getElementById('cooldownDashboard')
             || document.body;
         const rect = container.getBoundingClientRect();
-        const height = Math.max(Math.ceil(rect.height + 48), 720);
+        const height = Math.max(Math.ceil(rect.height + 40), 680);
         if (Math.abs(height - lastSentHeight) <= 4) return;
         lastSentHeight = height;
         try {
@@ -30,6 +30,7 @@
         window.open('https://djamiliakha.ru/poslanie#register', '_top');
     }
 
+    // Ставим «Полную версию в Telegram» сразу после «Чаши благодарности», до блока «женщин в потоке»
     function mountTelegramBridge() {
         const dash = document.getElementById('cooldownDashboard');
         if (!dash || document.getElementById('webTgBridgeCard')) return;
@@ -46,7 +47,38 @@
             <p class="web-tg-bridge-text">Мандалы, аудио- и видеопослания, личная коллекция карт и утренние напоминания.</p>
             <a class="cd-btn cd-btn--primary cd-btn--block" href="${botUrl}" target="_blank" rel="noopener">Открыть в Telegram</a>
         `;
-        dash.appendChild(card);
+
+        const fieldWrap = dash.querySelector('.cd-bottom-field-wrap');
+        if (fieldWrap && fieldWrap.parentNode === dash) {
+            dash.insertBefore(card, fieldWrap);
+        } else {
+            dash.appendChild(card);
+        }
+    }
+
+    // Страховка открытия карты внутри iframe: убираем залипание opacity:0 / visibility:hidden от WAAPI proxy
+    function initCardRitualGuard() {
+        const stage = document.getElementById('cardDrawStage');
+        const card = document.getElementById('mysticCard');
+        if (!stage) return;
+
+        let guardTimer = null;
+        const scheduleEnsure = () => {
+            if (stage.style.display === 'none') return;
+            clearTimeout(guardTimer);
+            guardTimer = setTimeout(() => {
+                if (stage.style.display === 'none') return;
+                stage.style.opacity = '1';
+                if (card) card.style.visibility = 'visible';
+                document.querySelectorAll('.cd-card-zoom-proxy').forEach(el => el.remove());
+                notifyParentHeight();
+            }, 560);
+        };
+
+        if (typeof MutationObserver === 'function') {
+            const mo = new MutationObserver(scheduleEnsure);
+            mo.observe(stage, { attributes: true, attributeFilter: ['style'] });
+        }
     }
 
     function initGuestGates() {
@@ -79,6 +111,7 @@
     document.addEventListener('DOMContentLoaded', () => {
         document.body.classList.add(IS_GUEST ? 'web-mode-guest' : 'web-mode-user');
         mountTelegramBridge();
+        initCardRitualGuard();
         initGuestGates();
         initHeightSync();
     });

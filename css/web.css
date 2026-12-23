@@ -1,6 +1,7 @@
 /* Минимальные правки поверх родного css/style.css для веб-версии на GetCourse */
 
-/* 1. Скрываем функции, которые остаются только в Telegram */
+/* 1. Скрываем функции, которые остаются только в Telegram, и пустой венец мандалы сверху */
+#cooldownMoonCrown,
 #mandalaCrownBtn,
 #mandalaWhisper,
 #cdOpenMandalaBtn,
@@ -21,18 +22,40 @@
     display: none !important;
 }
 
-/* 2. Чистый отступ сверху без кнопок Telegram Fullscreen */
+/* 2. Поднимаем приложение вверх (без пустой шапки Telegram и венца мандалы) */
 :root {
-    --app-header-padding-top: 20px;
-    --tg-safe-top: 16px;
+    --app-header-padding-top: 10px;
+    --tg-safe-top: 8px;
 }
 
 body {
     min-height: 0 !important;
-    padding-bottom: 24px;
+    padding-top: 0 !important;
+    padding-bottom: 20px;
 }
 
-/* 3. Мягкий замочек только для гостевого режима (?mode=guest) */
+.tab-content {
+    padding-top: 8px !important;
+}
+
+.cooldown-dashboard {
+    padding-top: 4px !important;
+}
+
+/* 3. Экран ритуала карты внутри iframe: без 100dvh и без сдвига за экран */
+#cardDrawStage.ritual-stage {
+    min-height: 0 !important;
+    justify-content: flex-start !important;
+    padding-top: 48px !important;
+    padding-bottom: 24px !important;
+}
+
+#cardDrawStage .card-container,
+#cardDrawStage .ritual-actions {
+    width: min(100%, 340px) !important;
+}
+
+/* 4. Мягкий замочек только для гостевого режима (?mode=guest) */
 body.web-mode-guest #cooldownHoroscopeWidget,
 body.web-mode-guest #cooldownVideoWidget {
     position: relative;
@@ -57,9 +80,10 @@ body.web-mode-guest #cooldownVideoWidget::after {
     pointer-events: none;
 }
 
-/* 4. Компактный мост в Telegram в стиле родных карточек */
+/* 5. Компактный мост в Telegram в стиле родных карточек */
 .web-tg-bridge-card {
     margin-top: 12px;
+    margin-bottom: 4px;
     padding: 16px;
     border-radius: 22px;
     background: rgba(255, 252, 255, 0.72);
