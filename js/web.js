@@ -81,6 +81,60 @@
         }
     }
 
+    // Просмотр уже открытой карты дня (вместо перехода в отключённую коллекцию / аудио)
+    function initAwakeCardViewer() {
+        const deck = document.getElementById('cdTodayAwakeDeck');
+        const thumb = document.getElementById('cdTodayCardThumb');
+        const actions = document.querySelector('#cdTodayAwakeState .cd-today-card-actions');
+        if (!deck || !thumb) return;
+
+        let lightbox = document.getElementById('webCardLightbox');
+        if (!lightbox) {
+            lightbox = document.createElement('div');
+            lightbox.id = 'webCardLightbox';
+            lightbox.className = 'web-card-lightbox';
+            lightbox.setAttribute('role', 'dialog');
+            lightbox.setAttribute('aria-modal', 'true');
+            lightbox.innerHTML = `
+                <div class="web-card-lightbox-inner">
+                    <img id="webCardLightboxImg" class="web-card-lightbox-img" src="" alt="Ваша карта дня">
+                    <button type="button" class="cd-btn cd-btn--secondary cd-btn--block" id="webCardLightboxClose">Закрыть</button>
+                </div>
+            `;
+            document.body.appendChild(lightbox);
+            lightbox.addEventListener('click', (e) => {
+                if (e.target === lightbox || e.target.id === 'webCardLightboxClose') {
+                    lightbox.classList.remove('is-open');
+                }
+            });
+        }
+
+        const openLightbox = (e) => {
+            if (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                e.stopImmediatePropagation();
+            }
+            const img = document.getElementById('webCardLightboxImg');
+            if (img && thumb.getAttribute('src')) {
+                img.src = thumb.getAttribute('src');
+            }
+            lightbox.classList.add('is-open');
+        };
+
+        deck.addEventListener('click', openLightbox, true);
+
+        if (actions && !document.getElementById('webViewTodayCardBtn')) {
+            const viewBtn = document.createElement('button');
+            viewBtn.type = 'button';
+            viewBtn.id = 'webViewTodayCardBtn';
+            viewBtn.className = 'cd-btn cd-btn--primary cd-btn--block';
+            viewBtn.textContent = 'Открыть карту';
+            viewBtn.addEventListener('click', openLightbox);
+            actions.prepend(viewBtn);
+        }
+    }
+
     function initGuestGates() {
         if (!IS_GUEST) return;
         const gatedIds = ['cooldownHoroscopeWidget', 'cooldownVideoWidget'];
@@ -112,6 +166,7 @@
         document.body.classList.add(IS_GUEST ? 'web-mode-guest' : 'web-mode-user');
         mountTelegramBridge();
         initCardRitualGuard();
+        initAwakeCardViewer();
         initGuestGates();
         initHeightSync();
     });

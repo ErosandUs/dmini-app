@@ -11,6 +11,7 @@
 #notifyPromptModal,
 #cooldownCollectionWidget,
 #openAudioFromCardBtn,
+#cdReplayAudioBtn,
 #nextToAudioBtn,
 #step2-audio,
 #step3-video,
@@ -111,4 +112,39 @@ body.web-mode-guest #cooldownVideoWidget::after {
 
 .web-tg-bridge-card .cd-btn {
     text-decoration: none;
+}
+
+/* 6. Просмотр уже открытой карты дня без перехода в коллекцию */
+.web-card-lightbox {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: none;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 36px 16px 24px;
+    background: rgba(42, 29, 61, 0.72);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+}
+
+.web-card-lightbox.is-open {
+    display: flex;
+}
+
+.web-card-lightbox-inner {
+    position: relative;
+    width: min(100%, 340px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+}
+
+.web-card-lightbox-img {
+    width: 100%;
+    height: auto;
+    border-radius: 18px;
+    box-shadow: 0 20px 48px rgba(24, 14, 42, 0.45);
+    display: block;
 }
