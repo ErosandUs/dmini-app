@@ -15,7 +15,9 @@
 #step3-video,
 #shareCardBtn,
 #cdShareCardBtn,
-#giftToast {
+#giftToast,
+.cd-gift-row,
+#cardResultVideo {
     display: none !important;
 }
 
