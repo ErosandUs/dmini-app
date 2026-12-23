@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#E9E1F7">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <title>Послание дня — Джамиля Ха</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Montserrat:wght@300;400;500;600&display=swap">
+    <link rel="preload" as="image" href="images/0.jpeg">
+
+    <link rel="stylesheet" href="css/web.css?v=1">
+</head>
+<body>
+    <div class="web-bg" aria-hidden="true"></div>
+
+    <main class="web-shell">
+        <header class="web-header">
+            <p class="web-eyebrow">Мир это Ты · Джамиля Ха</p>
+            <h1 class="web-title">Послания Вселенной</h1>
+            <p class="web-subtitle" id="webSubtitle">Карта дня, энергия Вселенной и практики в одном пространстве</p>
+        </header>
+
+        <!-- Секция: Анонс ближайшего эфира (показывается, только если событие активно и впереди) -->
+        <section class="web-card web-event" id="webEventCard" hidden>
+            <div class="web-event-content">
+                <p class="web-tag" id="webEventTag">Анонс</p>
+                <h2 class="web-section-title" id="webEventTitle"></h2>
+                <p class="web-text" id="webEventDesc"></p>
+                <a class="web-btn web-btn--primary" id="webEventLink" href="#" target="_blank" rel="noopener">Зарегистрироваться</a>
+            </div>
+        </section>
+
+        <!-- Секция 1: Карта дня -->
+        <section class="web-card web-oracle" id="webOracleSection">
+            <div class="web-section-head">
+                <h2 class="web-section-title">Карта дня</h2>
+                <p class="web-date" id="webTodayDate"></p>
+            </div>
+            <p class="web-text web-oracle-hint" id="webOracleHint">Сделайте вдох, задайте внутренний вопрос и нажмите на карту, чтобы получить послание на сегодня.</p>
+
+            <div class="web-card-stage">
+                <button type="button" class="web-oracle-flip" id="webOracleBtn" aria-label="Открыть карту дня">
+                    <span class="web-oracle-inner" id="webOracleInner">
+                        <span class="web-oracle-face web-oracle-back">
+                            <img src="images/0.jpeg" alt="Рубашка карты дня" loading="eager">
+                        </span>
+                        <span class="web-oracle-face web-oracle-front">
+                            <img id="webOracleFrontImg" src="" alt="Ваша карта дня">
+                        </span>
+                    </span>
+                </button>
+            </div>
+
+            <div class="web-oracle-actions">
+                <button type="button" class="web-btn web-btn--primary" id="webDrawBtn">Открыть карту дня</button>
+                <p class="web-muted" id="webOracleStatus" hidden></p>
+            </div>
+        </section>
+
+        <!-- Секция 2: Энергия Вселенной и персональный гороскоп -->
+        <section class="web-card web-celestial" id="webCelestialSection">
+            <div class="web-section-head">
+                <h2 class="web-section-title">Энергия Вселенной</h2>
+                <span class="web-pill" id="webMoonPhase">Луна</span>
+            </div>
+
+            <div class="web-moon-row">
+                <div class="web-moon-badge" aria-hidden="true" id="webMoonGlyph">🌙</div>
+                <div class="web-moon-meta">
+                    <p class="web-moon-title" id="webMoonSummary">Определяем фазу Луны…</p>
+                    <p class="web-muted" id="webMoonDetails"></p>
+                </div>
+            </div>
+
+            <!-- Гостевой блок: мягкий призыв к регистрации на GetCourse -->
+            <div class="web-gate" id="webHoroscopeGate" hidden>
+                <p class="web-gate-title">Персональный гороскоп по вашему знаку</p>
+                <p class="web-text">Зарегистрируйтесь бесплатно — и откройте ежедневный гороскоп и всю видеотеку практик Джамили Ха.</p>
+                <button type="button" class="web-btn web-btn--primary" data-action="scroll-register">Открыть бесплатно</button>
+            </div>
+
+            <!-- Блок для авторизованных: выбор знака + живой гороскоп -->
+            <div class="web-horoscope" id="webHoroscopeBlock" hidden>
+                <div class="web-zodiac-grid" id="webZodiacGrid" role="radiogroup" aria-label="Выберите знак зодиака"></div>
+                <div class="web-horoscope-result" id="webHoroscopeResult" hidden>
+                    <p class="web-tag" id="webHoroscopeSign"></p>
+                    <p class="web-text" id="webHoroscopeText"></p>
+                    <p class="web-affirmation" id="webHoroscopeAffirmation"></p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Секция 3: Видеотека YouTube -->
+        <section class="web-card web-videos" id="webVideosSection">
+            <div class="web-section-head">
+                <h2 class="web-section-title">Видеотека практик</h2>
+                <span class="web-pill">YouTube</span>
+            </div>
+
+            <div class="web-filters" id="webVideoFilters" role="tablist" aria-label="Категории видео">
+                <button type="button" class="web-filter is-active" data-category="all">Все</button>
+                <button type="button" class="web-filter" data-category="meditation">Медитации</button>
+                <button type="button" class="web-filter" data-category="forecast">Прогнозы</button>
+                <button type="button" class="web-filter" data-category="message">Послания</button>
+            </div>
+
+            <div class="web-video-grid" id="webVideoGrid"></div>
+
+            <div class="web-video-footer">
+                <button type="button" class="web-btn web-btn--ghost" id="webVideoMoreBtn" hidden>Показать ещё</button>
+                <div class="web-gate web-gate--inline" id="webVideoGate" hidden>
+                    <p class="web-text">Полная видеотека практик доступна бесплатно после регистрации.</p>
+                    <button type="button" class="web-btn web-btn--primary" data-action="scroll-register">Зарегистрироваться бесплатно</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Секция 4: Чаша благодарности -->
+        <section class="web-card web-gratitude">
+            <div class="web-gratitude-body">
+                <p class="web-tag">Энергообмен</p>
+                <h2 class="web-section-title">Чаша благодарности</h2>
+                <p class="web-text">Если послание или практика откликнулись в сердце, вы можете поддержать пространство комфортной суммой.</p>
+                <a class="web-btn web-btn--gold" id="webDonationBtn" href="https://pay.cloudtips.ru/p/f430db35" target="_blank" rel="noopener">Поблагодарить пространство</a>
+            </div>
+        </section>
+
+        <!-- Мост в Telegram -->
+        <section class="web-card web-tg-bridge">
+            <p class="web-tag">Полная версия в Telegram</p>
+            <h2 class="web-section-title">Мандалы, аудио и утренние послания</h2>
+            <p class="web-text" id="webTgText">В Telegram-приложении открыты сакральные мандалы, аудио- и видеопослания, ваша личная коллекция карт и бережные утренние напоминания.</p>
+            <a class="web-btn web-btn--primary" id="webTgBtn" href="https://t.me/Djamiliakha_bot" target="_blank" rel="noopener">Открыть в Telegram</a>
+        </section>
+
+        <footer class="web-footer">
+            <p>© Джамиля Ха · <a href="https://djamiliakha.ru/home" target="_blank" rel="noopener">djamiliakha.ru</a></p>
+        </footer>
+    </main>
+
+    <script src="js/eventConfig.js?v=17"></script>
+    <script src="js/appData.js?v=15"></script>
+    <script src="js/web.js?v=1"></script>
+</body>
+</html>
