@@ -8,7 +8,8 @@
     let lastSentHeight = 0;
     function notifyParentHeight() {
         if (!window.parent || window.parent === window) return;
-        const container = document.getElementById('daily')
+        const container = document.querySelector('section.tab-content.active')
+            || document.getElementById('daily')
             || document.getElementById('cooldownDashboard')
             || document.body;
         const rect = container.getBoundingClientRect();
@@ -153,7 +154,7 @@
     function initHeightSync() {
         notifyParentHeight();
         window.addEventListener('resize', notifyParentHeight);
-        const target = document.getElementById('daily') || document.body;
+        const target = document.body;
         if (typeof MutationObserver === 'function') {
             const mo = new MutationObserver(() => setTimeout(notifyParentHeight, 60));
             mo.observe(target, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class', 'hidden'] });
