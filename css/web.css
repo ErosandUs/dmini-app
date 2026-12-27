@@ -68,25 +68,58 @@ body {
 }
 
 /* 4. Мягкий замочек только для гостевого режима (?mode=guest) */
-body.web-mode-guest #cooldownHoroscopeWidget,
-body.web-mode-guest #cooldownVideoWidget {
+body.web-mode-guest #cooldownCelestialFullCard {
     position: relative;
+    overflow: visible !important;
+    margin-bottom: 10px !important;
 }
 
-body.web-mode-guest #cooldownHoroscopeWidget::after,
-body.web-mode-guest #cooldownVideoWidget::after {
+body.web-mode-guest #cooldownCelestialFullCard::after {
     content: "После регистрации";
     position: absolute;
-    top: 10px;
-    right: 10px;
-    z-index: 4;
-    padding: 4px 10px;
+    bottom: -11px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 6;
+    padding: 4px 12px;
     border-radius: 999px;
-    background: rgba(73, 56, 93, 0.84);
+    background: rgba(73, 56, 93, 0.9);
+    border: 1px solid rgba(255, 255, 255, 0.78);
+    box-shadow: 0 4px 12px rgba(73, 56, 93, 0.22);
     color: #fff;
     font-size: 10px;
     font-weight: 600;
     letter-spacing: 0.04em;
+    line-height: 1.2;
+    white-space: nowrap;
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    pointer-events: none;
+}
+
+body.web-mode-guest #cooldownVideoWidget {
+    position: relative;
+    padding-bottom: 32px !important;
+}
+
+body.web-mode-guest #cooldownVideoWidget::after {
+    content: "После регистрации";
+    position: absolute;
+    bottom: 7px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 6;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: rgba(73, 56, 93, 0.9);
+    border: 1px solid rgba(255, 255, 255, 0.78);
+    box-shadow: 0 4px 10px rgba(73, 56, 93, 0.2);
+    color: #fff;
+    font-size: 9.5px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    line-height: 1.2;
+    white-space: nowrap;
     backdrop-filter: blur(6px);
     -webkit-backdrop-filter: blur(6px);
     pointer-events: none;

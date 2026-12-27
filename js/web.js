@@ -189,7 +189,12 @@
 
     function initGuestGates() {
         if (!IS_GUEST) return;
-        const gatedIds = ['cooldownHoroscopeWidget', 'cooldownVideoWidget'];
+        const gatedIds = [
+            'cooldownCelestialFullCard',
+            'cooldownMoonWidget',
+            'cooldownHoroscopeWidget',
+            'cooldownVideoWidget'
+        ];
         gatedIds.forEach(id => {
             const el = document.getElementById(id);
             if (!el) return;
