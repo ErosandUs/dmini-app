@@ -38,15 +38,32 @@
         return raw.split('?')[0] + '?start=go';
     }
 
-    function trackTgClick(goal) {
+    const SITE_COUNTER_ID = 116264930;
+
+    function trackTgClick(goal, params) {
         try {
-            if (typeof window.trackGoal === 'function') {
-                window.trackGoal(goal);
-            } else if (typeof ym !== 'undefined') {
-                ym(110909428, 'reachGoal', goal);
+            if (window.parent && window.parent !== window) {
+                window.parent.postMessage({
+                    type: 'dmini-web-goal',
+                    goal: String(goal),
+                    params: params && typeof params === 'object' ? params : undefined
+                }, '*');
+                return;
+            }
+            if (typeof ym === 'function') {
+                if (params && typeof params === 'object') {
+                    ym(SITE_COUNTER_ID, 'reachGoal', goal, params);
+                } else {
+                    ym(SITE_COUNTER_ID, 'reachGoal', goal);
+                }
             }
         } catch (_) {}
     }
+
+    // Перехватываем trackGoal из app.js, чтобы все цели веб-версии шли в счётчик сайта (116264930), а не в 110909428
+    window.trackGoal = function (goal, params) {
+        trackTgClick(goal, params);
+    };
 
     // Ставим «Полную версию в Telegram» сразу после «Чаши благодарности», до блока «женщин в потоке»
     function mountTelegramBridge() {
