@@ -31,14 +31,29 @@
         window.open('https://djamiliakha.ru/poslanie#register', '_top');
     }
 
+    function getBotUrl() {
+        const raw = (typeof EVENT_CONFIG !== 'undefined' && EVENT_CONFIG.miniAppLink)
+            ? EVENT_CONFIG.miniAppLink
+            : 'https://t.me/Djamiliakha_bot';
+        return raw.split('?')[0] + '?start=go';
+    }
+
+    function trackTgClick(goal) {
+        try {
+            if (typeof window.trackGoal === 'function') {
+                window.trackGoal(goal);
+            } else if (typeof ym !== 'undefined') {
+                ym(110909428, 'reachGoal', goal);
+            }
+        } catch (_) {}
+    }
+
     // Ставим «Полную версию в Telegram» сразу после «Чаши благодарности», до блока «женщин в потоке»
     function mountTelegramBridge() {
         const dash = document.getElementById('cooldownDashboard');
         if (!dash || document.getElementById('webTgBridgeCard')) return;
 
-        const botUrl = (typeof EVENT_CONFIG !== 'undefined' && EVENT_CONFIG.miniAppLink)
-            ? EVENT_CONFIG.miniAppLink
-            : 'https://t.me/Djamiliakha_bot';
+        const botUrl = getBotUrl();
 
         const card = document.createElement('div');
         card.id = 'webTgBridgeCard';
@@ -48,6 +63,8 @@
             <p class="web-tg-bridge-text">Мандалы, аудио- и видеопослания, личная коллекция карт и утренние напоминания.</p>
             <a class="cd-btn cd-btn--primary cd-btn--block" href="${botUrl}" target="_blank" rel="noopener">Открыть в Telegram</a>
         `;
+        const link = card.querySelector('a');
+        if (link) link.addEventListener('click', () => trackTgClick('web_tg_bridge_click'));
 
         const fieldWrap = dash.querySelector('.cd-bottom-field-wrap');
         if (fieldWrap && fieldWrap.parentNode === dash) {
@@ -55,6 +72,44 @@
         } else {
             dash.appendChild(card);
         }
+    }
+
+    // При получении карты на экране ритуала показываем следующий шаг — продолжение практики в Telegram
+    function initRitualTelegramCta() {
+        const stage = document.getElementById('cardDrawStage');
+        const actions = stage ? stage.querySelector('.ritual-actions') : null;
+        const audioBtn = document.getElementById('openAudioFromCardBtn');
+        if (!stage || !actions || !audioBtn) return;
+
+        let ctaCard = document.getElementById('webRitualTgCard');
+        if (!ctaCard) {
+            ctaCard = document.createElement('div');
+            ctaCard.id = 'webRitualTgCard';
+            ctaCard.className = 'web-tg-bridge-card web-tg-bridge-card--ritual';
+            ctaCard.style.display = 'none';
+            ctaCard.innerHTML = `
+                <p class="web-tg-bridge-title">Продолжить практику в Telegram</p>
+                <p class="web-tg-bridge-text">Карта — это первый шаг. Аудиопослание к ней, мандалы и личная коллекция ждут вас в Telegram.</p>
+                <a class="cd-btn cd-btn--primary cd-btn--block" href="${getBotUrl()}" target="_blank" rel="noopener">Получить аудиопослание в Telegram</a>
+            `;
+            const link = ctaCard.querySelector('a');
+            if (link) link.addEventListener('click', () => trackTgClick('web_ritual_tg_click'));
+            actions.appendChild(ctaCard);
+        }
+
+        const syncVisibility = () => {
+            const audioShown = audioBtn.style.display && audioBtn.style.display !== 'none';
+            const ritualOpen = stage.style.display !== 'none';
+            ctaCard.style.display = (audioShown && ritualOpen) ? 'block' : 'none';
+            notifyParentHeight();
+        };
+
+        if (typeof MutationObserver === 'function') {
+            const mo = new MutationObserver(syncVisibility);
+            mo.observe(audioBtn, { attributes: true, attributeFilter: ['style'] });
+            mo.observe(stage, { attributes: true, attributeFilter: ['style'] });
+        }
+        syncVisibility();
     }
 
     // Страховка открытия карты внутри iframe: убираем залипание opacity:0 / visibility:hidden от WAAPI proxy
@@ -99,9 +154,16 @@
             lightbox.innerHTML = `
                 <div class="web-card-lightbox-inner">
                     <img id="webCardLightboxImg" class="web-card-lightbox-img" src="" alt="Ваша карта дня">
+                    <div class="web-tg-bridge-card web-card-lightbox-tg">
+                        <p class="web-tg-bridge-title">Продолжить практику в Telegram</p>
+                        <p class="web-tg-bridge-text">Карта — это первый шаг. Аудиопослание к ней и полная практика ждут вас в Telegram.</p>
+                        <a class="cd-btn cd-btn--primary cd-btn--block" href="${getBotUrl()}" target="_blank" rel="noopener">Получить аудиопослание в Telegram</a>
+                    </div>
                     <button type="button" class="cd-btn cd-btn--secondary cd-btn--block" id="webCardLightboxClose">Закрыть</button>
                 </div>
             `;
+            const lightboxTgLink = lightbox.querySelector('a');
+            if (lightboxTgLink) lightboxTgLink.addEventListener('click', () => trackTgClick('web_lightbox_tg_click'));
             document.body.appendChild(lightbox);
             lightbox.addEventListener('click', (e) => {
                 if (e.target === lightbox || e.target.id === 'webCardLightboxClose') {
@@ -133,6 +195,23 @@
             viewBtn.textContent = 'Открыть карту';
             viewBtn.addEventListener('click', openLightbox);
             actions.prepend(viewBtn);
+        }
+
+        if (actions && !document.getElementById('webTodayTgAudioBtn')) {
+            const tgAudioBtn = document.createElement('a');
+            tgAudioBtn.id = 'webTodayTgAudioBtn';
+            tgAudioBtn.className = 'cd-btn cd-btn--secondary cd-btn--block web-tg-action-btn';
+            tgAudioBtn.href = getBotUrl();
+            tgAudioBtn.target = '_blank';
+            tgAudioBtn.rel = 'noopener';
+            tgAudioBtn.textContent = 'Аудиопослание в Telegram';
+            tgAudioBtn.addEventListener('click', () => trackTgClick('web_today_tg_click'));
+            const viewBtn = document.getElementById('webViewTodayCardBtn');
+            if (viewBtn && viewBtn.parentNode === actions) {
+                viewBtn.insertAdjacentElement('afterend', tgAudioBtn);
+            } else {
+                actions.appendChild(tgAudioBtn);
+            }
         }
     }
 
@@ -222,6 +301,7 @@
     document.addEventListener('DOMContentLoaded', () => {
         document.body.classList.add(IS_GUEST ? 'web-mode-guest' : 'web-mode-user');
         mountTelegramBridge();
+        initRitualTelegramCta();
         initEventTile();
         initCardRitualGuard();
         initAwakeCardViewer();

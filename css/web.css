@@ -158,6 +158,24 @@ body.web-mode-guest #cooldownVideoWidget::after {
     text-decoration: none;
 }
 
+.web-tg-bridge-card--ritual {
+    width: 100%;
+    margin-top: 4px;
+    margin-bottom: 0;
+}
+
+.web-tg-action-btn {
+    text-decoration: none;
+    text-align: center;
+}
+
+.web-card-lightbox-tg {
+    width: 100%;
+    margin-top: 0;
+    margin-bottom: 0;
+    padding: 14px;
+}
+
 /* 6. Просмотр уже открытой карты дня без перехода в коллекцию */
 .web-card-lightbox {
     position: fixed;
@@ -167,6 +185,7 @@ body.web-mode-guest #cooldownVideoWidget::after {
     align-items: flex-start;
     justify-content: center;
     padding: 36px 16px 24px;
+    overflow-y: auto;
     background: rgba(42, 29, 61, 0.72);
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
