@@ -65,6 +65,24 @@
         trackTgClick(goal, params);
     };
 
+    // Кнопка возврата на главную страницу GetCourse (чтобы не оставаться запертым в iframe)
+    function mountHomeBackLink() {
+        const dash = document.getElementById('cooldownDashboard');
+        if (!dash || document.getElementById('webHomeBackRow')) return;
+
+        const row = document.createElement('div');
+        row.id = 'webHomeBackRow';
+        row.className = 'web-home-back-row';
+        row.innerHTML = `
+            <a class="back-to-hub-btn web-home-back-btn" href="https://djamiliakha.ru/home" target="_top" aria-label="Вернуться на главную страницу">
+                <span class="back-to-hub-arrow" aria-hidden="true">←</span>
+                <span>На главную</span>
+            </a>
+        `;
+
+        dash.prepend(row);
+    }
+
     // Ставим «Полную версию в Telegram» сразу после «Чаши благодарности», до блока «женщин в потоке»
     function mountTelegramBridge() {
         const dash = document.getElementById('cooldownDashboard');
@@ -317,6 +335,7 @@
 
     document.addEventListener('DOMContentLoaded', () => {
         document.body.classList.add(IS_GUEST ? 'web-mode-guest' : 'web-mode-user');
+        mountHomeBackLink();
         mountTelegramBridge();
         initRitualTelegramCta();
         initEventTile();
