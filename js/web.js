@@ -6,7 +6,32 @@
     const IS_GUEST = MODE === 'guest';
 
     let lastSentHeight = 0;
+    let lastSentIsHome = null;
+
+    function isHomeScreen() {
+        const daily = document.getElementById('daily');
+        if (!daily || !daily.classList.contains('active')) return false;
+        const isVisible = (id) => {
+            const el = document.getElementById(id);
+            return Boolean(el && window.getComputedStyle(el).display !== 'none');
+        };
+        if (isVisible('cardDrawStage')) return false;
+        if (isVisible('step1_5-celestial')) return false;
+        return isVisible('cooldownDashboard');
+    }
+
+    function notifyParentScreen(force) {
+        if (!window.parent || window.parent === window) return;
+        const isHome = isHomeScreen();
+        if (!force && isHome === lastSentIsHome) return;
+        lastSentIsHome = isHome;
+        try {
+            window.parent.postMessage({ type: 'dmini-web-screen', isHome }, '*');
+        } catch (_) {}
+    }
+
     function notifyParentHeight() {
+        notifyParentScreen(false);
         if (!window.parent || window.parent === window) return;
         const container = document.querySelector('section.tab-content.active')
             || document.getElementById('daily')
@@ -304,6 +329,7 @@
     }
 
     function initHeightSync() {
+        notifyParentScreen(true);
         notifyParentHeight();
         window.addEventListener('resize', notifyParentHeight);
         const target = document.body;
