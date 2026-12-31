@@ -2196,6 +2196,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     triggerSoftHaptic();
                     skyCurrentSlideIdx = idx;
                     renderSkyWidgetSlide();
+                    const activeSlide = skyActiveSlides[skyCurrentSlideIdx];
+                    trackGoal('celestial_planets_swipe', activeSlide ? { planet: activeSlide.id } : undefined);
                 };
                 dotsRow.appendChild(dot);
             });
@@ -2208,6 +2210,8 @@ document.addEventListener('DOMContentLoaded', () => {
         triggerSoftHaptic();
         skyCurrentSlideIdx = (skyCurrentSlideIdx - 1 + total) % total;
         renderSkyWidgetSlide();
+        const activeSlide = skyActiveSlides[skyCurrentSlideIdx];
+        trackGoal('celestial_planets_swipe', activeSlide ? { planet: activeSlide.id } : undefined);
     }
 
     function nextSkyEvent() {
@@ -2216,6 +2220,8 @@ document.addEventListener('DOMContentLoaded', () => {
         triggerSoftHaptic();
         skyCurrentSlideIdx = (skyCurrentSlideIdx + 1) % total;
         renderSkyWidgetSlide();
+        const activeSlide = skyActiveSlides[skyCurrentSlideIdx];
+        trackGoal('celestial_planets_swipe', activeSlide ? { planet: activeSlide.id } : undefined);
     }
 
     function initSkyEventsWidget(jd, sunData, mskIsoDate) {
@@ -2610,6 +2616,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (energyKey) {
                 triggerSoftHaptic();
                 showCelestialEnergyDetail(energyKey);
+                trackGoal('celestial_energy_tap', { energy: energyKey });
             }
         });
     });
@@ -2667,6 +2674,27 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    let celestialScrollBottomTracked = false;
+    if (typeof IntersectionObserver !== 'undefined') {
+        const celestialBottomTarget = document.querySelector('#step1_5-celestial .celestial-bento-grid--bottom');
+        if (celestialBottomTarget) {
+            const celestialBottomObserver = new IntersectionObserver((entries) => {
+                for (const entry of entries) {
+                    if (
+                        entry.isIntersecting &&
+                        !celestialScrollBottomTracked &&
+                        step1_5Celestial &&
+                        step1_5Celestial.style.display !== 'none'
+                    ) {
+                        celestialScrollBottomTracked = true;
+                        trackGoal('celestial_scroll_bottom');
+                    }
+                }
+            }, { threshold: 0.25 });
+            celestialBottomObserver.observe(celestialBottomTarget);
+        }
+    }
+
     function openCelestialFromDashboard(e) {
         if (e && typeof e.stopPropagation === 'function') {
             e.stopPropagation();
@@ -2677,6 +2705,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
         triggerSelectionHaptic();
+        celestialScrollBottomTracked = false;
         trackGoal('open_celestial');
         renderCelestialStep();
         if (step1Card) step1Card.style.display = 'none';
@@ -3087,6 +3116,9 @@ document.addEventListener('DOMContentLoaded', () => {
             triggerSoftHaptic();
             const isExpanded = horoscopeCard.classList.toggle('is-expanded');
             horoscopeToggleBtn.setAttribute('aria-expanded', isExpanded ? 'true' : 'false');
+            if (isExpanded) {
+                trackGoal('celestial_horoscope_expand');
+            }
         });
     }
 
